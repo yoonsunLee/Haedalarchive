@@ -642,6 +642,17 @@ form select.pick{margin-bottom:4px; color:var(--sub)}
   .sidebar{width:100%; flex:0 0 auto; height:auto; position:sticky; top:0; z-index:60; flex-direction:row; overflow-x:auto; padding:8px 10px; gap:6px; border-right:none; border-bottom:1px solid var(--line)}
   .sidebar-brand{display:none}
 }
+/* 휴대폰 기본(작가님 2026-12-01, 어드민 다듬기 ①): 손가락으로 쓰는 화면에서
+   - 입력칸 글자 16px: 그보다 작으면 아이폰이 칸을 누를 때마다 화면을 확대한다
+   - 단추·입력칸 높이 44px 이상: 손가락으로 누르기 좋은 크기
+   - 안내 글(hint)은 13px, 체크칸은 크게 */
+@media (pointer:coarse), (max-width:760px){
+  input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]), select, textarea{font-size:16px !important}
+  input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]), select{min-height:44px}
+  .btn, .sidebar button{min-height:44px}
+  .hint{font-size:13px}
+  input[type=checkbox], input[type=radio]{width:20px; height:20px}
+}
 /* 기기에서 '움직임 줄이기'를 켠 사람에게는 깜빡임·커지기·떠오르기를 끈다(2026-10-12 — 어드민에 이 확인이 하나도 없었다) */
 @media (prefers-reduced-motion: reduce){
   .badge.new{animation:none}
@@ -1137,15 +1148,50 @@ const SELECTED_MAX=6;         // Selected works 칸 수(홈페이지 3열 × 2�
 var suppressDialogHistoryPop=false;
 var exFormOpen=false; // <dialog>가 아니라 #exBody를 통째로 바꿔치기하는 전시 수정 화면용 플래그
 function pushDialogHistory(){ history.pushState({dlgOpen:true}, ''); }
+/* ---------- 저장 안 한 내용 지키기(작가님 2026-12-01, 어드민 다듬기 ①) ----------
+   작품·기사·홈 히어로 수정 창과 전시 수정 화면에서 사람이 칸을 고치면 '고침' 표시를 한다.
+   그 상태로 닫기·취소·Esc·뒤로 가기·다른 메뉴·탭 닫기를 하면 한 번 묻는다. 저장하고 닫을 때(코드가 닫을 때)는 묻지 않는다 */
+const GUARD_DLGS=['dlgEdit','dlgPressEdit','dlgHvEdit'];
+const LEAVE_MSG='저장하지 않은 내용이 있어요.\n저장하지 않고 닫을까요?';
+var exDirty=false;
+function markDirtyFrom(e){
+  if(!e.isTrusted) return;
+  const t=e.target; if(!t||!t.closest) return;
+  if(t.type==='search'||t.closest('[data-noguard]')) return;   // 검색칸은 내용이 아니다
+  const d=t.closest('dialog');
+  if(d&&GUARD_DLGS.includes(d.id)){ d.dataset.dirty='1'; return; }
+  if(exFormOpen&&t.closest('#exBody')) exDirty=true;
+}
+document.addEventListener('input', markDirtyFrom, true);
+document.addEventListener('change', markDirtyFrom, true);
+function dlgDirty(d){ return !!(d&&d.dataset.dirty==='1'); }
+function okToLeave(dirty){ return !dirty||confirm(LEAVE_MSG); }
+// 사람이 닫는 길(닫기·취소 단추, Esc)에서만 묻는다
+document.addEventListener('click', function(e){
+  const b=e.target.closest&&e.target.closest('button[id^="btnClose"],button[id^="btnCancel"]');
+  const d=b&&b.closest('dialog');
+  if(d&&GUARD_DLGS.includes(d.id)&&!okToLeave(dlgDirty(d))){ e.preventDefault(); e.stopImmediatePropagation(); }
+}, true);
+GUARD_DLGS.forEach(function(id){
+  const d=document.getElementById(id); if(!d) return;
+  d.addEventListener('cancel', function(e){ if(!okToLeave(dlgDirty(d))) e.preventDefault(); });   // Esc
+  d.addEventListener('close', function(){ delete d.dataset.dirty; });
+});
+window.addEventListener('beforeunload', function(e){
+  const open=GUARD_DLGS.some(id=>{ const d=document.getElementById(id); return d&&d.open&&dlgDirty(d); });
+  if(open||(exFormOpen&&exDirty)){ e.preventDefault(); e.returnValue=''; }
+});
 window.addEventListener('popstate', function(){
   var openDlg=document.querySelector('dialog[open]');
   if(openDlg){
+    if(GUARD_DLGS.includes(openDlg.id)&&!okToLeave(dlgDirty(openDlg))){ pushDialogHistory(); return; }   // 뒤로 가기를 취소: 창은 그대로
     suppressDialogHistoryPop=true;
     openDlg.close();
     suppressDialogHistoryPop=false;
     return;
   }
   if(exFormOpen){
+    if(!okToLeave(exDirty)){ pushDialogHistory(); return; }
     suppressDialogHistoryPop=true;
     renderExList();
     suppressDialogHistoryPop=false;
@@ -3437,7 +3483,7 @@ async function openEx(){
 }
 function renderExList(){
   if(exFormOpen && !suppressDialogHistoryPop) history.back();
-  exFormOpen=false;
+  exFormOpen=false; exDirty=false;
   $('#exBody').innerHTML=exListHtml();
   $('#exBody').insertAdjacentHTML('beforeend','<div id="cvComp"></div>');
   renderCvComp();
@@ -3584,13 +3630,13 @@ function initExFeaturedPicker(){
   syncHid(); paint();
 }
 function renderExForm(r,isNew){
-  exFormOpen=true;
+  exFormOpen=true; exDirty=false;
   pushDialogHistory();
   $('#exBody').innerHTML=exFormHtml(r,isNew);
   initExPicker();
   initExFeaturedPicker();
   exInitAssist(r);
-  $('#btnExBack').onclick=()=>renderExList();
+  $('#btnExBack').onclick=()=>{ if(okToLeave(exDirty)) renderExList(); };
   const exDel=$('#btnExDelete'); if(exDel) exDel.onclick=()=>deleteExhibition(r);
   const posterVal=String(r.poster_url||'').trim();
   if(posterVal.indexOf('sb:')===0){
@@ -6135,6 +6181,8 @@ async function stGeoUpdate(){
 
 /* ---------- 이벤트 ---------- */
 function goSection(v){
+  if(exFormOpen&&!okToLeave(exDirty)) return;   // 전시 수정 중 메뉴를 누르면(전시 관리 포함, 목록으로 바뀜) 저장 안 한 내용이면 묻는다
+  exDirty=false;
   document.querySelectorAll('.sidebar button[data-v]').forEach(x=>x.classList.toggle('on',x.dataset.v===v));
   // 전시 수정 화면을 열어둔 채로 다른 탭으로 바로 넘어가면 플래그가 남아
   // popstate가 엉뚱하게 반응할 수 있어 여기서 정리한다(히스토리 엔트리 자체는

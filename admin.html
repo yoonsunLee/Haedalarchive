@@ -636,6 +636,7 @@ form select.pick{margin-bottom:4px; color:var(--sub)}
 /* 저장 알림이 아래에서 0.35초에 떠오르고 0.25초에 가라앉는다(2026-10-12, transitions.dev 'toast' 값) */
 #toast.show{opacity:.95; transform:translate(-50%, 0); transition:opacity .35s cubic-bezier(.22,1,.36,1), transform .35s cubic-bezier(.22,1,.36,1)}
 .empty{text-align:center; color:var(--sub); padding:60px 0}
+#vActivity{margin-bottom:16px}   /* 관리 화면: 휴지통·작업 기록 상자와 운영 메모 상자 사이(2026-12-01 합침) */
 @media (max-width:600px){ .kv{grid-template-columns:84px 1fr} form .row{grid-template-columns:1fr} form label{padding-top:0} }
 @media (max-width:760px){
   .app{flex-direction:column}
@@ -699,17 +700,17 @@ form select.pick{margin-bottom:4px; color:var(--sub)}
     <img src="assets/haedal-icon.png" alt=""><span>신해달 어드민</span>
   </button>
   <button data-v="home" class="on">메인</button>
+  <!-- 메뉴 차례(작가님 2026-12-01). 작업기록 + 운영메모는 한 메뉴(관리)로 합침: 'settings' 화면에 휴지통·작업 기록·계정·갱신 일정이 함께 -->
   <button data-v="homevideos">홈 운영</button>
   <button data-v="workspage">Works 운영</button>
   <button data-v="works">작품 관리</button>
   <button data-v="exhibitions">전시 관리</button>
-  <button data-v="sim" title="등록된 작품을 실제 크기로 벽에 걸어 보고 3D로 보기">전시 시뮬레이터</button>
+  <button data-v="feecalc">수수료계산</button>
   <button data-v="press">기사 등록</button>
+  <button data-v="sim" title="등록된 작품을 실제 크기로 벽에 걸어 보고 3D로 보기">전시 시뮬레이터</button>
   <button data-v="stats">방문통계</button>
   <button data-v="guestbook">방명록</button>
-  <button data-v="feecalc">수수료계산</button>
-  <button data-v="activity">작업기록</button>
-  <button data-v="settings">운영메모</button>
+  <button data-v="settings">관리</button>
 </nav>
 <div class="content">
 <header>
@@ -6181,6 +6182,7 @@ async function stGeoUpdate(){
 
 /* ---------- 이벤트 ---------- */
 function goSection(v){
+  if(v==='activity') v='settings';   // 작업기록은 '관리' 화면 안으로 합쳤다(2026-12-01)
   if(exFormOpen&&!okToLeave(exDirty)) return;   // 전시 수정 중 메뉴를 누르면(전시 관리 포함, 목록으로 바뀜) 저장 안 한 내용이면 묻는다
   exDirty=false;
   document.querySelectorAll('.sidebar button[data-v]').forEach(x=>x.classList.toggle('on',x.dataset.v===v));
@@ -6196,7 +6198,7 @@ function goSection(v){
   $('#vPress').hidden=section!=='press';
   $('#vHomeVideos').hidden=section!=='homevideos';
   $('#vFeeCalc').hidden=section!=='feecalc';
-  $('#vActivity').hidden=section!=='activity';
+  $('#vActivity').hidden=section!=='settings';   // 휴지통·작업 기록 → 관리 화면 위쪽
   $('#vStats').hidden=section!=='stats';
   $('#vGuestbook').hidden=section!=='guestbook';
   $('#vSettings').hidden=section!=='settings';
@@ -6204,7 +6206,7 @@ function goSection(v){
   $('#worksToolbar').style.display=section==='works'?'flex':'none';
   if(section!=='works'){ $('#filterBar').classList.remove('open'); $('#btnFilters').classList.remove('toggled'); }
   const TITLES={stats:'방문통계', guestbook:'방명록', home:'신해달 어드민', homevideos:'홈 운영', works:'작품 관리', workspage:'Works 운영', exhibitions:'전시 관리',
-                press:'기사 등록', feecalc:'수수료계산', activity:'작업기록', settings:'운영메모', sim:'전시 시뮬레이터'};
+                press:'기사 등록', feecalc:'수수료계산', settings:'관리', sim:'전시 시뮬레이터'};
   $('#pageTitle').firstChild.textContent=TITLES[section]||'신해달 어드민';
   $('#cnt').hidden=section!=='works';
   if(section==='works')render();
@@ -6214,7 +6216,7 @@ function goSection(v){
   if(section==='feecalc')renderFeeCalc();
   if(section==='workspage')renderWorksPage();
   if(section==='home')renderHome();
-  if(section==='activity'){ loadTrash(); loadActivityLog(); }
+  if(section==='settings'){ loadTrash(); loadActivityLog(); }
   if(section==='stats') openStats();
   if(section==='guestbook') openGuestbook();
   if(section==='sim') simOpen();
@@ -6905,8 +6907,7 @@ function renderHome(){
     {go:'exhibitions', t:'전시', d:'전시 이력과 포스터', n:exRows.length, unit:'건'},
     {go:'press', t:'기사', d:'언론 보도 기록', n:pressRows.length, unit:'건'},
     {go:'feecalc', t:'수수료 계산', d:'판매가·수수료 계산기'},
-    {go:'activity', t:'작업 기록', d:'지운 것 되살리기, 바뀐 내역 보기'},
-    {go:'settings', t:'설정', d:'반영 안내·계정·갱신 일정', wide:true},
+    {go:'settings', t:'관리', d:'지운 것 되살리기·작업 기록·반영 안내·계정·갱신 일정', wide:true},   // 작업기록 + 운영메모(2026-12-01)
   ];
   // 확인 필요(이미지·영문 누락 등)는 메인에서도 바로 보이게 한다
   let issues = [];

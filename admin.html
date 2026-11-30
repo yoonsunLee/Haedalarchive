@@ -1560,6 +1560,17 @@ async function saveExhibitionToDb(row, neu, cur){
     exId = cur._id;
   }
   await syncExhibitionWorks(exId, row.work_nos);
+  return exId;
+}
+/* CV 노출 체크(site_settings 'cv_hidden_exhibitions'). 바뀐 때만 저장한다 */
+async function saveCvShow(exId, show){
+  if(!CV_HIDDEN_OK || !exId) return;
+  const id = String(exId), next = new Set(CV_HIDDEN);
+  if(show) next.delete(id); else next.add(id);
+  if(next.size === CV_HIDDEN.size && [...next].every(x => CV_HIDDEN.has(x))) return;
+  const q = await sb.from('site_settings').upsert({key:'cv_hidden_exhibitions', value:[...next], updated_at:new Date().toISOString()},{onConflict:'key'});
+  if(q.error) throw new Error('CV 노출 저장 실패: ' + (q.error.message || q.error));
+  CV_HIDDEN = next;
 }
 
 /* 전시도 소프트 삭제. 출품 관계는 함께 정리한다(전시가 없어지면 그 관계도 의미가 없다). */
@@ -1784,9 +1795,12 @@ async function load(){
       sb.from('exhibitions').select('*').is('deleted_at', null),
       sb.from('exhibition_works').select('exhibition_id, work_id'),
       sb.from('works_status').select('*'),     // 판매상태 판정은 DB 뷰가 단독으로 담당
-      sb.from('work_photos').select('work_id')
+      sb.from('work_photos').select('work_id'),
+      sb.from('site_settings').select('value').eq('key', 'cv_hidden_exhibitions')   // CV에 안 싣는 전시(아래 CV_HIDDEN)
     ]);
-    var wq = r[0], xq = r[1], lq = r[2], sq = r[3], pq = r[4];
+    var wq = r[0], xq = r[1], lq = r[2], sq = r[3], pq = r[4], cq = r[5];
+    CV_HIDDEN_OK = !cq.error;
+    CV_HIDDEN = new Set(CV_HIDDEN_OK ? ((cq.data && cq.data[0] && Array.isArray(cq.data[0].value)) ? cq.data[0].value.map(String) : []) : []);
     if(wq.error) throw wq.error;
     if(xq.error) throw xq.error;
     if(lq.error) throw lq.error;
@@ -1829,6 +1843,7 @@ async function load(){
         commission_rate: (e.commission_rate == null ? '' : String(e.commission_rate)),
         about_selected: !!e.about_selected,
         publish_web: e.publish_web !== false,
+        cv_show: !CV_HIDDEN.has(String(e.id)),
         work_nos: members.join(','),
         _id: e.id, _version: e.version
       };
@@ -3032,6 +3047,10 @@ $('#editForm').onsubmit=async e=>{
 /* ---------- 전시 관리 (홈페이지 Now 섹션 데이터) ---------- */
 let exRows=[];
 let exLoaded=false;
+/* CV에 안 싣는 전시(작가님 2026-12-01: 온라인 개인전처럼 이벤트로 하는 전시). 전시 표에 열을 늘리지 않고
+   site_settings 'cv_hidden_exhibitions' = [전시 uuid…] 에 둔다(공모전 목록과 같은 방식, SQL 실행 없이). 발행(publish_sb.py)이
+   exhibitions.json 에 cv:false 로 내보내고, CV · 작품 전시 이력 · 검색용 정보에서 빠진다. 홈 홍보·갤러리 포스터는 그대로 */
+var CV_HIDDEN=new Set(), CV_HIDDEN_OK=false;
 let EX_HAS_HOME=false;    // exhibitions.home_mode·home_lead_days 열이 있는지(exhibitions_home_2026-09.sql)
 const GAL_PROMO_UI=false; // 3D 갤러리 홍보 칸: 갤러리가 아직 이 값을 읽지 않아 숨김(작가님 2026-11-26). 갤러리가 쓰게 되면 true
 let EX_HAS_GAL=false;     // exhibitions.gallery_promo·gallery_rank 열이 있는지(exhibitions_gallery_promo_2026-11.sql) — 3D 갤러리 홍보 포스터
@@ -3114,7 +3133,7 @@ function exListHtml(){
   ${rows.map(r=>`
     <div class="listcard" tabindex="0" role="button" data-exedit="${esc(r.id)}" title="누르면 수정 화면이 열립니다">
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-        <strong>${esc(r.title)}</strong>${exBadge(r)}
+        <strong>${esc(r.title)}</strong>${exBadge(r)}${r.cv_show===false?'<span class="hint" style="border:1px solid var(--line);border-radius:999px;padding:1px 8px">CV 제외</span>':''}
         <span class="hint" style="margin-left:auto">${esc(r.id)}</span>
       </div>
       <div class="hint" style="margin-top:4px">${esc(r.venue)} · ${esc(r.start_date)} ~ ${esc(r.end_date)}${r.type?' · '+esc(r.type):''}</div>
@@ -3372,6 +3391,10 @@ function exFormHtml(r,isNew){
           '<p>「겹치면 이 전시를 앞세움」으로 두면 유형과 상관없이 먼저 나옵니다.</p>'+
           '<p>「홈에 안 내보냄」은 첫 화면에서만 빼는 것입니다. 전시 이력과 About에는 그대로 남습니다.</p>')
       : '이 칸을 쓰려면 Supabase SQL Editor에서 <code>exhibitions_home_2026-09.sql</code>을 한 번 실행하세요(지금은 잠겨 있어요)')}
+  ${F('CV 노출',`<label style="display:flex;align-items:center;gap:8px;font-weight:400"><input type="checkbox" name="cv_show"${r.cv_show===false?'':' checked'}${CV_HIDDEN_OK?'':' disabled'}> 이 전시를 CV에 싣기</label>`,
+    CV_HIDDEN_OK
+      ? '체크를 끄면 CV, 작품 페이지의 전시 이력, 검색용 정보에서 빠집니다. 이벤트로 여는 전시(온라인 개인전 등)에 쓰세요. 홈 첫 화면과 3D 갤러리 홍보는 그대로입니다.'
+      : 'CV 노출 설정을 불러오지 못해 잠가 두었습니다. ↻ 새로고침 후 다시 열어 주세요')}
   ${GAL_PROMO_UI?F('갤러리 홍보',`<div class="pair">
       <div class="fld"><span class="sub">3D 갤러리 포스터</span>
         <select name="gallery_promo"${EX_HAS_GAL?'':' disabled'}>
@@ -3593,7 +3616,9 @@ function renderExForm(r,isNew){
     row.commission_rate = (($('#exBody [name=commission_rate]')||{}).value||'').trim();
     const saveBtn=$('#btnExSave'); saveBtn.disabled=true;
     try{
-      await saveExhibitionToDb(row, isNew, r);
+      const savedId = await saveExhibitionToDb(row, isNew, r);
+      const cvBox = $('#exBody [name=cv_show]');
+      if(cvBox) await saveCvShow(savedId, cvBox.checked);
       toast(isNew?'✅ 전시가 등록되었습니다':'✅ 전시가 수정되었습니다');
       exLoaded=false; await load(); renderExList();
     }catch(e){toast('저장 오류: '+(e.message||e))}
@@ -5140,7 +5165,7 @@ async function pvBuildFiles(){
   const cmpStr=(a,b)=>a<b?-1:a>b?1:0;
   for(const x of plan){
     const w=x.w, no=x.no;
-    const mine=(exOfWork[w.id]||[]).filter(Boolean).sort((a,b)=>cmpStr(pvS(b.start_date),pvS(a.start_date)));
+    const mine=(exOfWork[w.id]||[]).filter(e=>e&&!CV_HIDDEN.has(String(e.id))).sort((a,b)=>cmpStr(pvS(b.start_date),pvS(a.start_date)));
     const tier=t=>'assets/works/'+no+'/'+t+'.webp';
     let images={};
     if(pvS(w.image_file)){
@@ -5211,7 +5236,9 @@ async function pvBuildFiles(){
     home_mode:pvS(e.home_mode)||'auto', home_lead_days:(e.home_lead_days==null||e.home_lead_days==='')?null:Number(e.home_lead_days),
     // 3D 갤러리 홍보 포스터 두 칸은 발행 스크립트(publish_sb.py)가 아직 내보내지 않는다. 비교에 넣으면 모든 전시가
     // '갤러리 홍보 수정'으로 떠서(2026-11-26) 칸을 다시 쓸 때(GAL_PROMO_UI)만 넣는다. 그때 발행 스크립트에도 같은 두 칸을 넣을 것
-    ...(GAL_PROMO_UI?{gallery_promo:pvS(e.gallery_promo)||'auto', gallery_rank:(e.gallery_rank==null||e.gallery_rank==='')?null:Number(e.gallery_rank)}:{})
+    ...(GAL_PROMO_UI?{gallery_promo:pvS(e.gallery_promo)||'auto', gallery_rank:(e.gallery_rank==null||e.gallery_rank==='')?null:Number(e.gallery_rank)}:{}),
+    // CV에 안 싣는 전시만 cv:false(발행 publish_sb.py 와 같게)
+    ...(CV_HIDDEN.has(String(e.id))?{cv:false}:{})
   }));
 
   files['press.json']=press.slice().sort((a,b)=>cmpStr(pvS(a.press_no),pvS(b.press_no))).map(p=>{

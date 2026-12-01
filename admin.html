@@ -503,17 +503,17 @@ dialog[open]::backdrop{opacity:1; transition-duration:.25s}
 .detail-photo-thumb{width:64px; height:64px; object-fit:cover; border-radius:8px; border:1px solid var(--line); background:#eee; flex:0 0 auto}
 .kv{display:grid; grid-template-columns:96px 1fr; gap:6px 12px; font-size:.9rem}
 .kv dt{color:var(--sub)} .kv dd{white-space:pre-wrap; word-break:break-word}
-form .row{display:grid; grid-template-columns:110px 1fr; gap:8px 12px; align-items:start; margin-bottom:9px}
+form .row, .exform .row{display:grid; grid-template-columns:110px 1fr; gap:8px 12px; align-items:start; margin-bottom:9px}
 /* 한글·영문처럼 짝이 되는 칸은 나란히 놓는다 — 한 줄에 하나씩 쌓으면 폼이 두 배로 길어진다 */
-form .pair{display:grid; grid-template-columns:1fr 1fr; gap:10px}
-form .pair .fld{min-width:0}
-form .pair .sub{display:block; color:var(--sub); font-size:.73rem; margin:0 0 3px 2px}
-@media (max-width:760px){ form .pair{grid-template-columns:1fr} }
-form label{color:var(--sub); font-size:.85rem; padding-top:7px}
-form input[type=checkbox],form input[type=radio]{width:auto; flex:none; padding:0; margin:0}
-form input,form textarea,form select{width:100%; padding:7px 10px; border:1px solid var(--line); border-radius:8px; background:var(--bg); color:var(--ink); font-size:.9rem; font-family:inherit}
-form textarea{resize:vertical; min-height:56px}
-form select.pick{margin-bottom:4px; color:var(--sub)}
+form .pair, .exform .pair{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+form .pair .fld, .exform .pair .fld{min-width:0}
+form .pair .sub, .exform .pair .sub{display:block; color:var(--sub); font-size:.73rem; margin:0 0 3px 2px}
+@media (max-width:760px){ form .pair, .exform .pair{grid-template-columns:1fr} }
+form label, .exform label{color:var(--sub); font-size:.85rem; padding-top:7px}
+form input[type=checkbox], form input[type=radio], .exform input[type=checkbox], .exform input[type=radio]{width:auto; flex:none; padding:0; margin:0}
+form input, form textarea, form select, .exform input, .exform textarea, .exform select{width:100%; padding:7px 10px; border:1px solid var(--line); border-radius:8px; background:var(--bg); color:var(--ink); font-size:.9rem; font-family:inherit}
+form textarea, .exform textarea{resize:vertical; min-height:56px}
+form select.pick, .exform select.pick{margin-bottom:4px; color:var(--sub)}
 .hint{font-size:.75rem; color:var(--sub); margin-top:2px}
 /* 늘 볼 필요는 없지만 없애면 아쉬운 단서 — 접어 두고 필요할 때 편다 */
 .more{margin-top:4px; font-size:.75rem; color:var(--sub)}
@@ -636,8 +636,44 @@ form select.pick{margin-bottom:4px; color:var(--sub)}
 /* 저장 알림이 아래에서 0.35초에 떠오르고 0.25초에 가라앉는다(2026-10-12, transitions.dev 'toast' 값) */
 #toast.show{opacity:.95; transform:translate(-50%, 0); transition:opacity .35s cubic-bezier(.22,1,.36,1), transform .35s cubic-bezier(.22,1,.36,1)}
 .empty{text-align:center; color:var(--sub); padding:60px 0}
+/* 수수료계산 → 판매 기록(어드민 다듬기 ③) */
+.fs-sum{display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:10px; margin:0 0 14px}
+.fs-sum>div{background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px 14px; display:flex; flex-direction:column; gap:4px}
+.fs-sum span{font-size:.8rem; color:var(--sub)} .fs-sum b{font-size:1.15rem; font-variant-numeric:tabular-nums}
+.fs-sum .warn{border-color:#e7c48a; background:#fdf6ea} .fs-sum .warn b{color:#93370d}
+.excost-row{display:grid; grid-template-columns:minmax(110px,1fr) minmax(110px,1fr) minmax(130px,1.3fr) 150px minmax(110px,1.3fr) auto; gap:6px; margin:0 0 6px}
+.excost-row .excost-del{padding:0 12px}
+.excost-row input{width:100%; min-width:0; box-sizing:border-box}
+@media (max-width:760px){ .excost-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto; padding:8px; border:1px solid var(--line); border-radius:10px}
+  .excost-row [data-k=paid_to], .excost-row [data-k=memo]{grid-column:1 / 3} .excost-row [data-k=paid_on]{grid-column:1 / 3} .excost-row .excost-del{grid-column:3; grid-row:1} }
+.fs-h{margin:22px 0 8px; font-size:1rem}
+.fs-net-minus{color:#b42318}
+.fs-tbl tbody tr{cursor:pointer} .fs-tbl tbody tr:hover{background:#f4f6f9}
+.fs-tbl td{vertical-align:top} .fs-tbl td.num{text-align:right; font-variant-numeric:tabular-nums}
+.fs-sub{font-size:.78rem; color:var(--sub); margin-top:2px} .fs-muted{color:var(--sub)} .fs-date{font-variant-numeric:tabular-nums}
+.fs-pill{display:inline-block; font-size:.78rem; border-radius:999px; padding:2px 9px; background:#eef0f3; color:var(--sub); white-space:nowrap}
+.fs-pill.open{background:#fdf0dc; color:#93370d; font-weight:600} .fs-pill.done{background:#e6f4ec; color:#067647}
+@media (max-width:760px){   /* 휴대폰: 판매 한 건 = 카드 한 장(표가 옆으로 잘리지 않게) */
+  #fcSalesView .tablewrap{overflow:visible; background:none; box-shadow:none; border:none}
+  .fs-tbl, .fs-tbl tbody{display:block} .fs-tbl thead{display:none}
+  .fs-tbl tr{display:grid; grid-template-columns:1fr 1fr 1fr; gap:4px 8px; padding:12px 14px; margin-bottom:8px;
+    background:var(--card); border:1px solid var(--line); border-radius:12px}
+  .fs-tbl td{display:block; border:none; padding:0; white-space:normal}
+  .fs-tbl td:nth-child(1){grid-column:1/3; grid-row:1; color:var(--sub); font-size:.85rem}
+  .fs-tbl td:nth-child(7){grid-column:3; grid-row:1; justify-self:end}
+  .fs-tbl td:nth-child(2), .fs-tbl td:nth-child(3){grid-column:1/-1}
+  .fs-tbl td.num{text-align:left; font-size:.92rem; margin-top:4px}
+  .fs-tbl td:nth-child(4)::before{content:'실거래가'} .fs-tbl td:nth-child(5)::before{content:'수수료'} .fs-tbl td:nth-child(6)::before{content:'작가 정산액'}
+  .fs-tbl td.num::before{display:block; font-size:.75rem; color:var(--sub); font-weight:400}
+  /* 전시별 표: 위 줄 = 전시 · 판매 건수, 아래 줄 = 정산액 · 비용 · 남은 돈 */
+  .fs-ex td:nth-child(1){color:inherit; font-size:inherit}
+  .fs-ex td:nth-child(2){grid-column:3; grid-row:1; justify-self:end; margin-top:0}
+  .fs-ex td:nth-child(3){grid-column:auto}
+  .fs-ex td:nth-child(2)::before{content:none} .fs-ex td:nth-child(3)::before{content:'작가 정산액'}
+  .fs-ex td:nth-child(4)::before{content:'참가비·비용'} .fs-ex td:nth-child(5)::before{content:'남은 돈'}
+}
 #vActivity{margin-bottom:16px}   /* 관리 화면: 휴지통·작업 기록 상자와 운영 메모 상자 사이(2026-12-01 합침) */
-@media (max-width:600px){ .kv{grid-template-columns:84px 1fr} form .row{grid-template-columns:1fr} form label{padding-top:0} }
+@media (max-width:600px){ .kv{grid-template-columns:84px 1fr} form .row, .exform .row{grid-template-columns:1fr} form label, .exform label{padding-top:0} }
 @media (max-width:760px){
   .app{flex-direction:column}
   .sidebar{width:100%; flex:0 0 auto; height:auto; position:sticky; top:0; z-index:60; flex-direction:row; overflow-x:auto; padding:8px 10px; gap:6px; border-right:none; border-bottom:1px solid var(--line)}
@@ -649,7 +685,7 @@ form select.pick{margin-bottom:4px; color:var(--sub)}
    - 안내 글(hint)은 13px, 체크칸은 크게 */
 @media (pointer:coarse), (max-width:760px){
   input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]), select, textarea{font-size:16px !important}
-  input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]), select{min-height:44px}
+  input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]), select{min-height:40px}
   .btn, .sidebar button{min-height:44px}
   .hint{font-size:13px}
   input[type=checkbox], input[type=radio]{width:20px; height:20px}
@@ -866,16 +902,17 @@ form select.pick{margin-bottom:4px; color:var(--sub)}
       <div class="fc-mode" id="fcMode">
         <button type="button" data-m="works" class="on">작품별</button>
         <button type="button" data-m="ex">전시별</button>
+        <button type="button" data-m="sales">판매 기록</button>
       </div>
       <input type="search" id="fcq" placeholder="작품명·번호 검색…" style="flex:1 1 160px">
       <label id="fcUnsoldWrap" style="display:none;align-items:center;gap:6px;font-size:.88rem">
         <input type="checkbox" id="fcUnsold"> 판매 안 된 작품도 보기
       </label>
-      <label style="display:flex;align-items:center;gap:6px;font-size:.88rem">
+      <label id="fcCardWrap" style="display:flex;align-items:center;gap:6px;font-size:.88rem">
         <input type="checkbox" id="fcCard"> 카드수수료 적용
         <input type="number" id="fcCardPct" value="3.5" step="0.1" min="0" max="100" style="width:60px">%
       </label>
-      <label style="display:flex;align-items:center;gap:6px;font-size:.88rem">
+      <label id="fcTaxWrap" style="display:flex;align-items:center;gap:6px;font-size:.88rem">
         <input type="checkbox" id="fcTax" checked> 원천징수 적용
         <input type="number" id="fcTaxPct" value="3.3" step="0.1" min="0" max="100" style="width:60px">%
       </label>
@@ -889,6 +926,7 @@ form select.pick{margin-bottom:4px; color:var(--sub)}
       팔린 작품이 있는 전시만 나오고, 전시 밖 판매는 맨 아래 <b>개인 판매</b>로 따로 모입니다. 교환은 목록에만 보이고 합계에서 뺍니다.
       카드의 <b>수수료율 ✎</b>을 누르면 그 전시의 수수료율을 고칠 수 있고, 전시 관리의 '판매 수수료율'과 정산 안 된 판매 기록에도 같이 저장됩니다.</p>
     <div id="fcExView" hidden></div>
+    <div id="fcSalesView" hidden></div>
     <div class="tablewrap" id="fcWorksView"><table>
       <thead><tr><th>작품No.</th><th>작품명</th><th>판매가격</th>
         <th>수수료 10%<br><small style="font-weight:400">작가 실수령</small></th>
@@ -1619,6 +1657,63 @@ async function saveCvShow(exId, show){
   if(q.error) throw new Error('CV 노출 저장 실패: ' + (q.error.message || q.error));
   CV_HIDDEN = next;
 }
+/* 전시 참가비·비용(site_settings 'exhibition_costs'). 다른 창에서 바꾼 전시를 덮지 않게 저장 직전에 새로 읽어 이 전시 몫만 바꾼다 */
+async function saveExCosts(exId, list){
+  if(!EX_COSTS_OK || !exId) return;
+  const id = String(exId), before = JSON.stringify(EX_COSTS[id] || []);
+  if(before === JSON.stringify(list)) return;
+  const cur = await sb.from('site_settings').select('value').eq('key', 'exhibition_costs');
+  if(cur.error) throw new Error('참가비 불러오기 실패: ' + (cur.error.message || cur.error));
+  const v = (cur.data && cur.data[0] && cur.data[0].value && typeof cur.data[0].value === 'object' && !Array.isArray(cur.data[0].value)) ? Object.assign({}, cur.data[0].value) : {};
+  if(list.length) v[id] = list; else delete v[id];
+  const q = await sb.from('site_settings').upsert({key:'exhibition_costs', value:v, updated_at:new Date().toISOString()},{onConflict:'key'});
+  if(q.error) throw new Error('참가비 저장 실패: ' + (q.error.message || q.error));
+  EX_COSTS = v;
+}
+function exCostsOf(uuid){ var a = EX_COSTS[String(uuid||'')]; return Array.isArray(a) ? a : []; }
+function exCostSum(uuid){ return exCostsOf(uuid).reduce(function(s,c){ return s + (Number(c.amount)||0); }, 0); }
+function exCostRowHtml(c){
+  c = c || {};
+  var dis = EX_COSTS_OK ? '' : ' disabled';
+  return '<div class="excost-row">'+
+    '<input data-k="item" list="exCostItemDL" placeholder="항목 (예: 참가비)" value="'+esc(c.item||'')+'"'+dis+'>'+
+    '<input data-k="amount" class="comma" inputmode="numeric" placeholder="금액 (원)" value="'+esc(c.amount==null||c.amount===''?'':Number(c.amount).toLocaleString('ko-KR'))+'"'+dis+'>'+
+    '<input data-k="paid_to" placeholder="낸 곳 (예: 갤러리 이름)" value="'+esc(c.paid_to||'')+'"'+dis+'>'+
+    '<input data-k="paid_on" type="date" title="낸 날" value="'+esc(c.paid_on||'')+'"'+dis+'>'+
+    '<input data-k="memo" placeholder="메모" value="'+esc(c.memo||'')+'"'+dis+'>'+
+    '<button type="button" class="btn excost-del" title="이 줄 지우기"'+dis+'>✕</button></div>';
+}
+function exCostsFieldHtml(r){
+  var list = exCostsOf(r._id);
+  return '<div id="exCosts">'+list.map(exCostRowHtml).join('')+'</div>'+
+    '<datalist id="exCostItemDL"><option value="참가비"><option value="부스비 분담"><option value="운송비"><option value="액자·설치비"></datalist>'+
+    '<button type="button" class="btn" id="btnExCostAdd"'+(EX_COSTS_OK?'':' disabled')+'>+ 줄 더하기</button>'+
+    '<span class="hint" id="exCostTotal" style="margin-left:10px"></span>';
+}
+function exCostsInit(){
+  var box = $('#exCosts'); if(!box) return;
+  var total = function(){
+    var s = exCostsRead().reduce(function(a,c){ return a + (c.amount||0); }, 0);
+    $('#exCostTotal').textContent = s ? '합계 ' + krw(s) : '';
+  };
+  $('#btnExCostAdd').onclick = function(){ box.insertAdjacentHTML('beforeend', exCostRowHtml({})); box.lastElementChild.querySelector('input').focus(); exDirty = true; };
+  box.addEventListener('click', function(ev){ var b = ev.target.closest('.excost-del'); if(b){ b.parentNode.remove(); exDirty = true; total(); } });
+  box.addEventListener('input', function(ev){
+    var t = ev.target;
+    if(t.dataset.k === 'amount'){ var n = t.value.replace(/[^0-9]/g,''); t.value = n ? Number(n).toLocaleString('ko-KR') : ''; }
+    total();
+  });
+  total();
+}
+/* 빈 줄은 버린다. 금액은 숫자(원) */
+function exCostsRead(){
+  return [...document.querySelectorAll('#exCosts .excost-row')].map(function(row){
+    var g = function(k){ return (row.querySelector('[data-k='+k+']').value||'').trim(); };
+    var n = g('amount').replace(/[^0-9]/g,'');
+    var c = {item:g('item'), amount:n ? Number(n) : null, paid_to:g('paid_to'), paid_on:g('paid_on'), memo:g('memo')};
+    return c;
+  }).filter(function(c){ return c.item || c.amount != null || c.paid_to || c.paid_on || c.memo; });
+}
 
 /* 전시도 소프트 삭제. 출품 관계는 함께 정리한다(전시가 없어지면 그 관계도 의미가 없다). */
 async function softDeleteExhibition(cur){
@@ -1843,9 +1938,12 @@ async function load(){
       sb.from('exhibition_works').select('exhibition_id, work_id'),
       sb.from('works_status').select('*'),     // 판매상태 판정은 DB 뷰가 단독으로 담당
       sb.from('work_photos').select('work_id'),
-      sb.from('site_settings').select('value').eq('key', 'cv_hidden_exhibitions')   // CV에 안 싣는 전시(아래 CV_HIDDEN)
+      sb.from('site_settings').select('value').eq('key', 'cv_hidden_exhibitions'),  // CV에 안 싣는 전시(아래 CV_HIDDEN)
+      sb.from('site_settings').select('value').eq('key', 'exhibition_costs')        // 전시 참가비·비용(아래 EX_COSTS)
     ]);
-    var wq = r[0], xq = r[1], lq = r[2], sq = r[3], pq = r[4], cq = r[5];
+    var wq = r[0], xq = r[1], lq = r[2], sq = r[3], pq = r[4], cq = r[5], kq = r[6];
+    EX_COSTS_OK = !kq.error;
+    EX_COSTS = (EX_COSTS_OK && kq.data && kq.data[0] && kq.data[0].value && typeof kq.data[0].value === 'object' && !Array.isArray(kq.data[0].value)) ? kq.data[0].value : {};
     CV_HIDDEN_OK = !cq.error;
     CV_HIDDEN = new Set(CV_HIDDEN_OK ? ((cq.data && cq.data[0] && Array.isArray(cq.data[0].value)) ? cq.data[0].value.map(String) : []) : []);
     if(wq.error) throw wq.error;
@@ -3098,6 +3196,7 @@ let exLoaded=false;
    site_settings 'cv_hidden_exhibitions' = [전시 uuid…] 에 둔다(공모전 목록과 같은 방식, SQL 실행 없이). 발행(publish_sb.py)이
    exhibitions.json 에 cv:false 로 내보내고, CV · 작품 전시 이력 · 검색용 정보에서 빠진다. 홈 홍보·갤러리 포스터는 그대로 */
 var CV_HIDDEN=new Set(), CV_HIDDEN_OK=false;
+var EX_COSTS={}, EX_COSTS_OK=false;   // 전시에 낸 참가비·비용(site_settings 'exhibition_costs' = {전시 uuid: [{item, amount, paid_to, paid_on, memo}]}, 비공개)
 let EX_HAS_HOME=false;    // exhibitions.home_mode·home_lead_days 열이 있는지(exhibitions_home_2026-09.sql)
 const GAL_PROMO_UI=false; // 3D 갤러리 홍보 칸: 갤러리가 아직 이 값을 읽지 않아 숨김(작가님 2026-11-26). 갤러리가 쓰게 되면 true
 let EX_HAS_GAL=false;     // exhibitions.gallery_promo·gallery_rank 열이 있는지(exhibitions_gallery_promo_2026-11.sql) — 3D 갤러리 홍보 포스터
@@ -3396,7 +3495,7 @@ function exInitAssist(r){
 function exFormHtml(r,isNew){
   const F=(label,inner,hint)=>`<div class="row"><label>${label}</label><div>${inner}${hint?`<div class="hint">${hint}</div>`:''}</div></div>`;
   const types=Object.keys(KO_TO_EX_TYPE); // 저장/표시에 쓰는 매핑과 같은 출처를 써서 라벨이 다시 어긋나지 않게 한다
-  return `
+  return `<div class="exform">
   ${F('전시 ID',`<input name="id" value="${esc(r.id||'')}" ${isNew?'placeholder="비우면 자동 생성"':'readonly'}>`)}
   ${F('전시명 *',`<input name="title" value="${esc(r.title||'')}">`)}
   ${F('전시명 (영문)',`<input name="title_en" value="${esc(r.title_en||'')}"><div class="exsug" id="exSugTitle"></div>`,'국문 전시명을 적으면 영문을 제안합니다. 비워 두면 영문 화면에도 한글 제목이 나옵니다.')}
@@ -3470,13 +3569,18 @@ function exFormHtml(r,isNew){
       ? '<b>홈페이지에 나가지 않는 비공개 칸</b>입니다. 이 전시에서 작품이 팔리면 갤러리·아트페어가 떼는 비율(계약 비율)을 적어 두세요. 작품 판매 정보에서 이 전시를 고르면 이 비율이 들어갑니다.'+
         MORE('지난 전시는요', '진행 중이거나 예정된 전시에서만 판매 정보에 끌어 씁니다. 지난 전시는 칸만 있고 비워 둬도 됩니다.')
       : '이 칸을 쓰려면 Supabase SQL Editor에서 <code>sales_commission_2026-11.sql</code>을 한 번 실행하세요(지금은 잠겨 있어요)')}
+  ${F('참가비 · 비용', exCostsFieldHtml(r),
+    EX_COSTS_OK
+      ? '<b>홈페이지에 나가지 않는 비공개 칸</b>입니다. 이 전시에 나가려고 갤러리 등에 낸 돈을 적어 두세요(참가비, 부스비 분담, 운송비 등). 수수료계산 → 판매 기록에 전시별로 모여 보입니다.'
+      : '참가비 설정을 불러오지 못해 잠가 두었습니다. ↻ 새로고침 후 다시 열어 주세요')}
   ${F('공개 메모',`<input name="note_public" value="${esc(r.note_public||'')}">`,'홈페이지에 노출될 수 있는 한 줄 메모 (선택)')}
   <div class="formfoot" style="padding:12px 0 0">
     ${isNew?'':`<button type="button" class="btn" id="btnExDelete" style="color:var(--sold);margin-right:auto">🗑 삭제</button>`}
     <button type="button" class="btn" id="btnExBack">← 목록</button>
     <button type="button" class="btn primary" id="btnExSave">${isNew?'등록':'저장'}</button>
-  </div>`;
+  </div></div>`;
 }
+var exOpening=null;   // goSection('exhibitions')가 연 목록 불러오기(판매 기록 → 전시 편집으로 갈 때 이것을 기다린다)
 async function openEx(){
   $('#exBody').innerHTML='<div class="hint">불러오는 중…</div>';
   try{ await loadEx(); renderExList(); }
@@ -3509,6 +3613,7 @@ async function renderCvComp(){
       const v=(q.data&&q.data[0]&&q.data[0].value)||[];
       CV_COMP=(Array.isArray(v)?v:[]).map(c=>({date:String(c.date||''), ko:String(c.ko||''), en:String(c.en||'')}));
     }catch(e){ box.innerHTML='<div class="hint" style="margin-top:28px">CV 공모전 목록을 불러오지 못했습니다: '+esc(e.message||e)+'</div>'; return; }
+    if(!box.isConnected) return;   // 불러오는 사이 전시 편집 화면으로 바뀌었으면 그리지 않는다
   }
   const row=(c,i)=>`<tr>
       <td><input data-cc="date" data-i="${i}" value="${esc(c.date)}" placeholder="2025" style="width:90px;padding:6px 8px;border:1px solid var(--line);border-radius:7px;font:inherit;background:var(--card);color:var(--ink);box-sizing:border-box"></td>
@@ -3637,6 +3742,7 @@ function renderExForm(r,isNew){
   initExPicker();
   initExFeaturedPicker();
   exInitAssist(r);
+  exCostsInit();
   $('#btnExBack').onclick=()=>{ if(okToLeave(exDirty)) renderExList(); };
   const exDel=$('#btnExDelete'); if(exDel) exDel.onclick=()=>deleteExhibition(r);
   const posterVal=String(r.poster_url||'').trim();
@@ -3666,6 +3772,7 @@ function renderExForm(r,isNew){
       const savedId = await saveExhibitionToDb(row, isNew, r);
       const cvBox = $('#exBody [name=cv_show]');
       if(cvBox) await saveCvShow(savedId, cvBox.checked);
+      if($('#exCosts')) await saveExCosts(savedId, exCostsRead());
       toast(isNew?'✅ 전시가 등록되었습니다':'✅ 전시가 수정되었습니다');
       exLoaded=false; await load(); renderExList();
     }catch(e){toast('저장 오류: '+(e.message||e))}
@@ -4940,12 +5047,120 @@ $('#fcMode').onclick=function(ev){
 };
 $('#fcUnsold').onchange=renderFeeCalc;
 
+/* 판매 기록(어드민 다듬기 ③, 작가님 2026-12-01): 판매 한 건씩 한 표에. 판매 칸은 그대로 작품 판매 정보(editions)이고,
+   이 화면은 모아 보여 주기만 한다. 줄을 누르면 그 작품의 판매 정보 칸이 열린다.
+   정산: 입금처(payee)가 있는데 정산일이 비었으면 '정산 전'. 입금처가 비면 작가가 직접 받은 판매 */
+var fcSalesF='all';
+function fcSalesList(){
+  var all=fcCollectSales(), list=[];
+  Object.keys(all.groups).forEach(function(id){
+    var e=exRows.find(function(x){ return x.id===id; });
+    all.groups[id].forEach(function(x){ list.push({r:x.r, ed:x.ed, how:x.how, ex:e}); });
+  });
+  all.personal.forEach(function(x){ list.push({r:x.r, ed:x.ed, how:'', ex:null}); });
+  list.forEach(function(x){
+    x.m=saleMoney(x.ed, x.r);
+    x.payee=String(x.ed.payee||'').trim();
+    x.state = x.m.trade ? 'trade' : (x.payee && !x.ed.settled_on) ? 'open' : 'done';
+  });
+  return list.sort(function(a,b){ return String(b.ed.sale_date||'').localeCompare(String(a.ed.sale_date||'')) || String(b.r.no).localeCompare(String(a.r.no)); });
+}
+function renderFeeSales(){
+  var box=$('#fcSalesView');
+  if(!exLoaded){ box.innerHTML='<p class="hint">불러오는 중…</p>'; return; }
+  var q=($('#fcq').value||'').trim().toLowerCase();
+  var all=fcSalesList().filter(function(x){
+    return !q || [x.r.no, x.r.title, x.ex&&x.ex.title, x.payee, x.ed.sales_channel].join(' ').toLowerCase().includes(q);
+  });
+  var cnt={all:all.length, open:all.filter(function(x){return x.state==='open'}).length};
+  if(fcSalesF==='open' && !cnt.open) fcSalesF='all';
+  var list=fcSalesF==='open' ? all.filter(function(x){ return x.state==='open'; }) : all;
+  var sum=function(arr,k){ return arr.reduce(function(a,x){ return a+(x.m[k]||0); },0); };
+  var openList=all.filter(function(x){return x.state==='open'});
+  var trs=list.map(function(x){
+    var r=x.r, ed=x.ed, m=x.m;
+    var label=r.title+(((r.qty??'')!=='') ? ' ('+ed.edition_number+'/'+r.qty+')' : '');
+    var where=x.ex ? esc(x.ex.title||x.ex.id) : '<span class="fs-muted">개인 판매</span>';
+    var st = x.state==='trade' ? '<span class="fs-pill">교환</span>'
+           : x.state==='open' ? '<span class="fs-pill open">정산 전</span>'
+           : x.payee ? '<span class="fs-pill done">'+esc(String(ed.settled_on).slice(5).replace('-','.'))+' 정산</span>'
+           : '<span class="fs-muted">직접 받음</span>';
+    return '<tr data-fs="'+esc(r._id)+'" tabindex="0" title="누르면 이 작품의 판매 정보가 열립니다">'+
+      '<td class="fs-date">'+esc(String(ed.sale_date||'').slice(0,10).replace(/-/g,'.')||'—')+'</td>'+
+      '<td><b>'+esc(label)+'</b><div class="fs-sub">'+esc(r.no)+'</div></td>'+
+      '<td>'+where+(x.payee?'<div class="fs-sub">입금처: '+esc(x.payee)+'</div>':'')+'</td>'+
+      '<td class="num">'+(m.trade?'—':m.missing?'<span class="fs-muted">금액 없음</span>':krw(m.gross))+'</td>'+
+      '<td class="num">'+(m.trade||m.missing?'—':krw(m.fee))+'</td>'+
+      '<td class="num"><b>'+(m.trade||m.missing?'—':krw(m.net))+'</b></td>'+
+      '<td>'+st+'</td></tr>';
+  }).join('');
+  // 전시별 묶음: 판매가 있거나 참가비·비용을 적은 전시(전시 편집 '참가비 · 비용', 2026-12-01)
+  var byEx={};
+  all.forEach(function(x){ if(!x.ex) return; var b=byEx[x.ex.id]||(byEx[x.ex.id]={ex:x.ex, n:0, net:0}); b.n++; b.net+=(x.m.net||0); });
+  exRows.forEach(function(e){
+    if(byEx[e.id] || !exCostsOf(e._id).length) return;
+    var hit=!q || [e.title, e.id].concat(exCostsOf(e._id).map(function(c){ return [c.item,c.paid_to,c.memo].join(' '); })).join(' ').toLowerCase().includes(q);
+    if(hit) byEx[e.id]={ex:e, n:0, net:0};
+  });
+  var exList=Object.keys(byEx).map(function(k){ var b=byEx[k]; b.cost=exCostSum(b.ex._id); b.costs=exCostsOf(b.ex._id); return b; })
+    .sort(function(a,b){ return String(b.ex.start_date||'').localeCompare(String(a.ex.start_date||'')); });
+  var costTotal=exList.reduce(function(a,b){ return a+b.cost; },0);
+  var left=sum(all,'net')-costTotal;
+  var exTrs=exList.map(function(b){
+    var rest=b.net-b.cost;
+    var what=b.costs.map(function(c){ return esc((c.item||'비용')+(c.paid_to?' · '+c.paid_to:'')); }).join(', ');
+    return '<tr data-fsex="'+esc(b.ex.id)+'" tabindex="0" title="누르면 이 전시 편집이 열립니다">'+
+      '<td><b>'+esc(b.ex.title||b.ex.id)+'</b><div class="fs-sub">'+esc(String(b.ex.start_date||'').slice(0,7).replace('-','.'))+(what?' · '+what:'')+'</div></td>'+
+      '<td class="num">'+b.n+'건</td>'+
+      '<td class="num">'+krw(b.net)+'</td>'+
+      '<td class="num">'+(b.cost?krw(b.cost):'<span class="fs-muted">—</span>')+'</td>'+
+      '<td class="num"><b class="'+(rest<0?'fs-net-minus':'')+'">'+krw(rest)+'</b></td></tr>';
+  }).join('');
+  box.innerHTML=
+    '<div class="fs-sum">'+
+      '<div><span>판매</span><b>'+cnt.all+'건</b></div>'+
+      '<div><span>매출 합계(실거래가)</span><b>'+krw(sum(all,'gross'))+'</b></div>'+
+      '<div><span>작가 정산액 합계</span><b>'+krw(sum(all,'net'))+'</b></div>'+
+      '<div><span>참가비·비용 합계</span><b>'+krw(costTotal)+'</b></div>'+
+      '<div><span>남은 돈(정산액 − 비용)</span><b class="'+(left<0?'fs-net-minus':'')+'">'+krw(left)+'</b></div>'+
+      '<div class="'+(cnt.open?'warn':'')+'"><span>정산 전</span><b>'+cnt.open+'건 · '+krw(sum(openList,'net'))+'</b></div>'+
+    '</div>'+
+    '<div class="view-toggle fs-filter">'+
+      '<button type="button" data-fsf="all" class="'+(fcSalesF==='all'?'on':'')+'">전체 '+cnt.all+'</button>'+
+      '<button type="button" data-fsf="open" class="'+(fcSalesF==='open'?'on':'')+'"'+(cnt.open?'':' disabled')+'>정산 전 '+cnt.open+'</button>'+
+    '</div>'+
+    (list.length
+      ? '<div class="tablewrap"><table class="fs-tbl"><thead><tr><th>판매일</th><th>작품</th><th>판매처</th><th class="num">실거래가</th><th class="num">수수료</th><th class="num">작가 정산액</th><th>정산</th></tr></thead><tbody>'+trs+'</tbody></table></div>'
+      : '<p class="hint">'+(q?'검색에 맞는 판매가 없습니다':'판매 기록이 없습니다')+'</p>')+
+    (exList.length
+      ? '<h3 class="fs-h">전시별</h3><div class="tablewrap"><table class="fs-tbl fs-ex"><thead><tr><th>전시</th><th class="num">판매</th><th class="num">작가 정산액</th><th class="num">참가비·비용</th><th class="num">남은 돈</th></tr></thead><tbody>'+exTrs+'</tbody></table></div>'+
+        '<p class="hint">참가비·비용은 전시 관리 → 전시 편집의 「참가비 · 비용」 칸에 적습니다. 개인 판매는 여기 묶이지 않습니다.</p>'
+      : '');
+}
+$('#fcSalesView').addEventListener('click', function(ev){
+  var f=ev.target.closest('[data-fsf]'); if(f){ fcSalesF=f.dataset.fsf; renderFeeSales(); return; }
+  var xr=ev.target.closest('tr[data-fsex]');
+  if(xr){ var exId=xr.dataset.fsex; exOpening=null; goSection('exhibitions'); if(!exOpening) return; exOpening.then(function(){ var e=exRows.find(function(x){ return String(x.id)===exId; }); if(e) renderExForm(e,false); }); return; }
+  var tr=ev.target.closest('tr[data-fs]'); if(!tr) return;
+  var r=rows.find(function(x){ return String(x._id)===tr.dataset.fs; }); if(!r) return;
+  openEdit(r,false);
+  setTimeout(function(){   // 판매 정보 칸을 펼쳐서 보여 준다
+    var g=[...document.querySelectorAll('#dlgEdit details.fgroup')].find(function(d){ return /판매 정보/.test(d.querySelector('summary').textContent); });
+    if(g){ g.open=true; g.scrollIntoView({block:'start'}); }
+  }, 60);
+});
+$('#fcSalesView').addEventListener('keydown', function(ev){ if(ev.key==='Enter'){ var tr=ev.target.closest('tr[data-fs],tr[data-fsex]'); if(tr) tr.click(); } });
+
 function renderFeeCalc(){
-  var ex=fcMode==='ex';
+  var ex=fcMode==='ex', sl=fcMode==='sales';
   $('#fcExView').hidden=!ex; $('#fcExHint').hidden=!ex;
-  $('#fcWorksView').hidden=ex;
+  $('#fcSalesView').hidden=!sl;
+  $('#fcWorksView').hidden=ex||sl;
   $('#fcUnsoldWrap').style.display=ex?'flex':'none';
-  $('#fcq').placeholder=ex?'전시명·작품명·번호 검색…':'작품명·번호 검색…';
+  $('#fcCardWrap').style.display=sl?'none':'flex'; $('#fcTaxWrap').style.display=sl?'none':'flex';   // 판매 기록은 실제 적은 금액만 보여 줘서 계산 칸이 필요 없다
+  var hintP=$('#fcExHint').previousElementSibling; if(hintP) hintP.hidden=sl;   // 계산 순서 안내
+  $('#fcq').placeholder=ex?'전시명·작품명·번호 검색…':sl?'작품명·전시명·입금처 검색…':'작품명·번호 검색…';
+  if(sl){ renderFeeSales(); return; }
   if(ex){ renderFeeCalcEx(); return; }
   var q=($('#fcq').value||'').trim().toLowerCase();
   var list=feeRows.filter(function(r){
@@ -6210,7 +6425,7 @@ function goSection(v){
   $('#pageTitle').firstChild.textContent=TITLES[section]||'신해달 어드민';
   $('#cnt').hidden=section!=='works';
   if(section==='works')render();
-  if(section==='exhibitions')openEx();
+  if(section==='exhibitions')exOpening=openEx();
   if(section==='press')renderPressList();
   if(section==='homevideos'){ renderHomeVideosList(); renderHomeSchedule(); renderHomeRecent(); renderHomeOrder(); }
   if(section==='feecalc')renderFeeCalc();

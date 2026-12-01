@@ -503,6 +503,12 @@ dialog[open]::backdrop{opacity:1; transition-duration:.25s}
 @starting-style{dialog[open]::backdrop{opacity:0}}
 .dlghead{display:flex; align-items:center; gap:10px; padding:14px 18px; border-bottom:1px solid var(--line)}
 .dlghead h2{font-size:1rem; margin-right:auto}
+/* 휴대폰: 작품 상세 머리줄은 번호를 한 줄로 두고 단추를 아랫줄로(번호가 세로로 깨지던 것, 2026-12-01) */
+@media (max-width:520px){
+  #dlgDetail .dlghead{flex-wrap:wrap; row-gap:8px}
+  #dlgDetail .dlghead h2{flex:1 0 100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  #dlgDetail #btnCloseDetail{margin-left:auto}
+}
 .dlgbody{padding:18px; max-height:72vh; overflow-y:auto}
 .detailimg{width:100%; max-height:380px; object-fit:contain; border-radius:10px; background:#eee; margin-bottom:14px}
 .detail-photos{margin-bottom:14px}
@@ -919,7 +925,7 @@ form input:focus, form textarea:focus, form select:focus, .exform input:focus, .
     </div>
 
     <div class="hv-sched">
-      <h3>🗓 홈 첫 화면 일정</h3>
+      <h3>홈 첫 화면 일정</h3>
       <p class="hint" style="margin:0 0 10px">첫 화면 아래 작품 구역이 날짜에 따라 <b>Recent works → Upcoming exhibition → Now on view</b>로 바뀝니다.
         전시 카드는 <b>예고 시작일</b>부터 뜹니다(기본 개막 30일 전 · 아래 표에서 전시마다 바꿀 수 있어요). 출품작이 없어도 카드는 뜹니다.</p>
       <div class="sched-now" id="hvSchedNow"></div>
@@ -996,7 +1002,7 @@ form input:focus, form textarea:focus, form select:focus, .exform input:focus, .
       <div id="trashBox"><span class="hint">불러오는 중…</span></div>
 
       <hr style="border:none;border-top:1px solid var(--line);margin:16px 0">
-      <h3>🕘 작업 기록</h3>
+      <h3>작업 기록</h3>
       <p class="hint" style="margin:0 0 10px">무엇을 언제 누가 바꿨는지 데이터베이스가 직접 남깁니다.
       되살릴 때 참고하는 기록이기도 하고, 소장자 이름 같은 개인정보를 다루는 화면이라 1년 이상 보관합니다.</p>
       <div class="logbar">
@@ -1042,7 +1048,7 @@ form input:focus, form textarea:focus, form select:focus, .exform input:focus, .
       <button class="btn" id="btnLogout" style="color:var(--sold)">로그아웃</button>
       <p style="margin-top:16px" id="setStatus"></p>
       <hr style="border:none;border-top:1px solid var(--line);margin:16px 0">
-      <h3>🗓 운영 메모 — 갱신 일정</h3>
+      <h3>운영 메모 — 갱신 일정</h3>
       <p class="hint" style="margin:0 0 10px">돈이 걸린 것과 끊기면 곤란한 것만 적어둡니다. 만료 전에 연장하세요.</p>
       <div class="tablewrap"><table>
         <thead><tr><th>항목</th><th>기간</th><th>메모</th></tr></thead>
@@ -1078,7 +1084,7 @@ form input:focus, form textarea:focus, form select:focus, .exform input:focus, .
         </tbody>
       </table></div>
       <hr style="border:none;border-top:1px solid var(--line);margin:16px 0">
-      <h3>📁 바로가기</h3>
+      <h3>바로가기</h3>
       <p>
         <a href="https://docs.google.com/spreadsheets/d/14gYnblfAlLo-IPYMEvBj7eBHj4hFgf4AI6qqXME7NeU/edit" target="_blank" rel="noopener">구글 시트 DB 열기</a>
       </p>
@@ -1089,7 +1095,7 @@ form input:focus, form textarea:focus, form select:focus, .exform input:focus, .
 </div>
 
 <dialog id="dlgDetail">
-  <div class="dlghead"><h2 id="dNo"></h2><button class="btn" id="btnDetailPreview" title="홈페이지 작품 상세 화면으로 미리보기">미리보기</button><button class="btn" id="btnDel" style="color:var(--sold)">삭제</button><button class="btn" id="btnEdit">✏️ 수정</button><button class="btn" id="btnCloseDetail">✕</button></div>
+  <div class="dlghead"><h2 id="dNo"></h2><button class="btn" id="btnDetailPreview" title="홈페이지 작품 상세 화면으로 미리보기">미리보기</button><button class="btn" id="btnDel" style="color:var(--sold)">삭제</button><button class="btn" id="btnEdit">수정</button><button class="btn" id="btnCloseDetail">✕</button></div>
   <div class="dlgbody" id="dBody"></div>
 </dialog>
 
@@ -1611,7 +1617,9 @@ async function syncExhibitionWorks(exId, workNos){
   var want = wanted.map(function(n){ return idByNo[n]; });
 
   var toAdd = want.filter(function(id){ return have.indexOf(id) < 0; });
-  var toDel = have.filter(function(id){ return want.indexOf(id) < 0; });
+  // 지운(휴지통) 작품은 화면 목록에 없으므로 '빠졌다'고 보지 않는다 — 관계를 남겨 두어야 되살릴 때 전시 이력이 그대로 돌아온다(2026-12-01)
+  var liveIds = {}; Object.keys(idByNo).forEach(function(n){ liveIds[idByNo[n]] = true; });
+  var toDel = have.filter(function(id){ return want.indexOf(id) < 0 && liveIds[id]; });
 
   if(toAdd.length){
     var ins = await sb.from('exhibition_works').insert(toAdd.map(function(id, i){
@@ -2107,7 +2115,7 @@ function renderStats(){
     <div class="stat${fs===''?' on':''}" data-act="all"><span>전체 작품</span><b>${rows.length}점</b></div>
     <div class="stat${fs==='avail'?' on':''}" data-act="avail"><span>판매 가능</span><b>${avail.length}점</b></div>
     <div class="stat${fs==='sold'?' on':''}" data-act="sold"><span>판매 완료</span><b>${sold.length}점</b></div>
-    <div class="stat" data-act="revenue" title="클릭하면 금액이 표시/숨김됩니다"><span>누적 판매액(수수료 뺀) ${revealRevenue?'🙉':'🙈'}</span><b>${revealRevenue?revenue.toLocaleString('ko-KR')+'원':'••••••'}</b></div>`;
+    <div class="stat" data-act="revenue" title="클릭하면 금액이 표시/숨김됩니다"><span>누적 판매액(수수료 뺀) <small class="hint">${revealRevenue?'숨기기':'보기'}</small></span><b>${revealRevenue?revenue.toLocaleString('ko-KR')+'원':'••••••'}</b></div>`;
 }
 /* ---------- Needs Attention: 누락·오류 자동 탐지 (읽기 전용, 클릭하면 해당 작품/전시로 이동) ---------- */
 /* 빠진 정보 점검. sev: 'impact'(홈페이지에 바로 영향) / 'rec'(보완 권장). area로 메뉴를 묶는다.
@@ -2258,7 +2266,7 @@ function renderGrid(list){
   $('#grid').innerHTML=list.length?list.map((r,i)=>{
     const st=soldState(r),u=imgUrl(r,true);
     return`<div class="card" data-idx="${i}">
-      <div class="imgbox">${u?`<img src="${esc(u)}" loading="lazy" onerror="this.outerHTML='<div class=noimg>🖼️</div>'" onload="if(this.naturalHeight>this.naturalWidth*1.15)this.classList.add('is-portrait')">`:'<div class="noimg">🖼️</div>'}${r._photoCount?`<span class="photocount">+${r._photoCount}</span>`:''}</div>
+      <div class="imgbox">${u?`<img src="${esc(u)}" loading="lazy" onerror="this.outerHTML='<div class=noimg>사진 없음</div>'" onload="if(this.naturalHeight>this.naturalWidth*1.15)this.classList.add('is-portrait')">`:'<div class="noimg">사진 없음</div>'}${r._photoCount?`<span class="photocount">+${r._photoCount}</span>`:''}</div>
       <div class="meta">
         <div class="no">${esc(r.no||'번호 미부여')}</div>
         <div class="title">${esc(String(r.title).split('\n')[0])}</div>
@@ -2298,7 +2306,7 @@ function openDetail(r){
       else if(k==='discount')v=esc(fmtDiscount(v));
       else v=esc(v);
       return`<dt>${LABELS[k]}</dt><dd>${v}</dd>`}).join('')+
-    '<dt id="dExAutoLabel" style="display:none">🗓 등록된 전시 (자동)</dt><dd id="dExAuto"></dd>'+
+    '<dt id="dExAutoLabel" style="display:none">등록된 전시 (자동)</dt><dd id="dExAuto"></dd>'+
     '</dl>';
   dlgDetail.showModal();
   pushDialogHistory();
@@ -3300,7 +3308,7 @@ function exStatsHtml(){
   </tr>`;
   return `
   <div style="border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:14px;overflow-x:auto">
-    <div style="font-weight:600;margin-bottom:8px">📊 연도별 전시 현황</div>
+    <div style="font-weight:600;margin-bottom:8px">연도별 전시 현황</div>
     <table style="width:100%;border-collapse:collapse;font-size:.86rem;white-space:nowrap">
       <thead><tr>
         <th style="padding:5px 10px;text-align:left">연도</th>
@@ -6023,9 +6031,15 @@ function stDaily(d, from, to){
 async function renderHomeStats(){
   const box=$('#homeStats'); if(!box) return;
   if(ST.home&&Date.now()-ST.homeAt<5*60e3){ drawHomeStats(); return; }
-  try{
-    ST.home=await stFetch(kstDay(-27), kstDay(0)); ST.homeAt=Date.now(); ST.err=null;
-  }catch(e){ ST.home=null; ST.err=e; }
+  // 메인이 여러 번 그려져도 묻는 것은 한 번만(같이 기다린다). 실패도 1분 동안은 다시 묻지 않는다(2026-12-01)
+  if(!ST.homeP){
+    if(ST.homeFailAt&&Date.now()-ST.homeFailAt<60e3){ drawHomeStats(); return; }
+    ST.homeP=stFetch(kstDay(-27), kstDay(0))
+      .then(d=>{ ST.home=d; ST.homeAt=Date.now(); ST.err=null; ST.homeFailAt=0; },
+            e=>{ ST.home=null; ST.err=e; ST.homeFailAt=Date.now(); })
+      .finally(()=>{ ST.homeP=null; });
+  }
+  await ST.homeP;
   drawHomeStats();
 }
 function drawHomeStats(){
@@ -6980,7 +6994,7 @@ function drawWorksPage(){
     const ch=f=>WP_ORDER_DRAFT[r._id]&&WP_ORDER_DRAFT[r._id][f]!==undefined&&String(WP_ORDER_DRAFT[r._id][f])!==String(r[f]||'')?' changed':'';
     const cut='';   // Recent works는 홈 운영에서 따로 고른다(작가님 2026-11-26) — 순서 화면에 경계 띠를 두지 않는다
     return `<div class="card wp-oc" draggable="true" data-row="${esc(r._id)}" title="끌어서 순서 바꾸기">
-      <div class="imgbox">${u?`<img src="${esc(u)}" alt="" loading="lazy">`:'<span class="noimg">🖼</span>'}<span class="wp-oc-n">${i+1}</span></div>
+      <div class="imgbox">${u?`<img src="${esc(u)}" alt="" loading="lazy">`:'<span class="noimg"></span>'}<span class="wp-oc-n">${i+1}</span></div>
       <div class="meta"><div class="no">${esc(r.no||'')}</div><div class="title">${esc(r.title||'')}</div>
         <div class="wp-oc-ctl"><button type="button" class="mv" data-ord-up="${i}" title="앞으로"${i===0?' disabled':''}>◀</button><input inputmode="numeric" class="${ch('display_order')}" data-ord="${esc(r._id)}" data-f="display_order" value="${esc(dv(r,'display_order'))}" placeholder="—" title="목록 순서"><button type="button" class="mv" data-ord-down="${i}" title="뒤로"${i===ordered.length-1?' disabled':''}>▶</button></div>
         ${k?`<div class="wp-oc-ser"><span title="연작 ${esc(k)}">${esc(k)}</span><input inputmode="numeric" class="${ch('series_order')}" data-ord="${esc(r._id)}" data-f="series_order" value="${esc(dv(r,'series_order'))}" placeholder="—" title="연작 안 순서"></div>`:''}

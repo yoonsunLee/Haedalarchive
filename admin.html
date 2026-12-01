@@ -2236,7 +2236,12 @@ function computeIssues(){
 /** 알림 하나를 눌렀을 때 해당 항목의 수정 화면을 연다 */
 function openIssue(it){
   if(it.row){ openDetail(it.row); return; }
-  if(it.ex){ openEx().then(()=>renderExForm(it.ex,false)); return; }
+  // 전시는 전시 관리 화면으로 넘어간 뒤 편집을 연다(예전엔 화면을 안 넘겨서 눌러도 아무 일이 없어 보였다, 2026-12-01)
+  if(it.ex){
+    const exId=String(it.ex.id); exOpening=null; goSection('exhibitions');
+    (exOpening||openEx()).then(()=>{ const e=exRows.find(x=>String(x.id)===exId)||it.ex; renderExForm(e,false); });
+    return;
+  }
   if(it.press){ goSection('press'); openPressEdit(it.press,false); return; }
   if(it.hv){ goSection('homevideos'); openHvEdit(it.hv,false); return; }
   if(it.wp){ goSection('workspage'); return; }

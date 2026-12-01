@@ -116,6 +116,12 @@ body{background:var(--bg); color:var(--ink); font-family:'Apple SD Gothic Neo','
 .ha-item .dot{flex:0 0 auto; width:8px; height:8px; border-radius:50%; margin-top:7px}
 .ha-item .dot.impact{background:var(--sold)} .ha-item .dot.rec{background:#c9a86a}
 .home-quick{display:flex; flex-wrap:wrap; gap:8px; margin:0 0 16px}
+/* 메인 '진행 중' 한 줄(빠진 정보와 따로, 2026-12-01) */
+#homeNow{display:flex; flex-direction:column; gap:6px; margin:0 0 10px}
+#homeNow:empty{display:none}
+.home-now{display:flex; flex-wrap:wrap; align-items:center; gap:4px 10px; width:100%; text-align:left; padding:10px 14px; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--ink); font:inherit; font-size:.9rem; cursor:pointer}
+.home-now:hover{border-color:#a1a1aa}
+.home-now-tag{font-size:.75rem; font-weight:600; padding:2px 8px; border-radius:4px; background:#dcfce7; color:#166534}
 .home-meta{color:var(--sub); font-size:.85rem; margin:14px 0 0}
 .home-hello{display:flex; align-items:center; gap:14px; margin:18px 0 20px}
 .home-hello img{width:56px; height:56px; border-radius:12px; flex:none}
@@ -829,6 +835,7 @@ form input:focus, form textarea:focus, form select:focus, .exform input:focus, .
         <p class="hint">여기서 작품·전시·보도자료를 관리하고, 다 되면 위의 <b>홈페이지에 반영</b>을 누르면 됩니다.</p>
       </div>
     </div>
+    <div id="homeNow"></div>
     <div id="homeAlert"></div>
     <div class="home-quick">
       <button class="btn primary" id="homeAddWork">＋ 작품 등록</button>
@@ -2168,8 +2175,7 @@ function computeIssues(){
       add('전시','impact',`${name} · 홈에 카드가 떠 있는데 공개 출품작 0점 — 출품작 보기가 빈 목록`,{ex});
     else if(homeOk&&toStart>lead&&toStart<=lead+30&&!pubCount)
       add('전시','rec',`${name} · ${hvKorDay(hvAdd(ex.start_date,-lead))}부터 홈에 예고 — 그 전에 출품작을 연결해 두세요`,{ex});
-    if(toEnd>=0&&toEnd<=7)
-      add('전시','rec',`${name} · 종료까지 D-${toEnd}`,{ex});
+    // '종료까지 D-n'은 빠진 정보가 아니라 메인 위 '진행 중' 한 줄로 옮겼다(renderHomeNow, 작가님 2026-12-01)
     if(!String(ex.title_en||'').trim()) add('전시','rec',`${name} · 영문 전시명 없음`,{ex});
     if(!String(ex.venue_en||'').trim()) add('전시','rec',`${name} · 영문 장소 없음`,{ex});
     if(toEnd>=0){
@@ -7150,6 +7156,20 @@ function bindWorksPage(){
 }
 
 /* ---------- 메인 화면 ---------- */
+/* 지금 열려 있는 전시를 빠진 정보 위에 한 줄씩(작가님 2026-12-01: '종료까지 D-n'은 빠진 정보가 아니다).
+   보완 권장 숫자에 들어가지 않는다. 누르면 그 전시 편집이 열린다 */
+function renderHomeNow(){
+  const box=$('#homeNow'); if(!box) return;
+  const today=new Date(Date.now()+9*3600*1000).toISOString().slice(0,10);   // KST
+  const now=(exRows||[]).filter(e=>e.publish_web!==false&&e.start_date&&e.end_date&&e.start_date<=today&&e.end_date>=today)
+    .sort((a,b)=>String(a.end_date).localeCompare(String(b.end_date)));
+  box.innerHTML=now.map(e=>{
+    const left=Math.round((new Date(e.end_date)-new Date(today))/86400000);
+    return `<button type="button" class="home-now" data-now="${esc(e.id)}"><span class="home-now-tag">진행 중</span>`+
+      `<b>${esc(e.title||e.id)}</b><span class="hint">${esc(hvKorDay(e.end_date))} 종료 · ${left?'D-'+left:'오늘 끝'}</span></button>`;
+  }).join('');
+  box.querySelectorAll('[data-now]').forEach(b=>{ b.onclick=()=>{ const e=exRows.find(x=>String(x.id)===b.dataset.now); if(e) openIssue({ex:e}); }; });
+}
 function renderHome(){
   const pub = rows.filter(r=>r.publish_web && !r.deleted_at).length;
   const cards = [
@@ -7183,6 +7203,7 @@ function renderHome(){
   $('#homeAlert').querySelectorAll('[data-issue]').forEach(btn=>{
     btn.onclick=()=>{ const it=issues[+btn.dataset.issue]; if(it) openIssue(it); };
   });
+  renderHomeNow();
 
   $('#homeCards').innerHTML = cards.map(c=>
     `<button class="home-card" data-go="${c.go}">`+

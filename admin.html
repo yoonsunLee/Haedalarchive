@@ -2657,24 +2657,118 @@ async function roomArtUrl(ref, no){
   if(v.indexOf('sb:')===0) return await signedUrlFor(v);
   return no?'https://shinhaedal.com/assets/works/'+encodeURIComponent(no)+'/large.webp':'';
 }
-function roomFits(b, sz){ if(!roomCalibrated(b)||!roomFlat(sz)) return false; const s=+b.px_per_cm; return sz.w*s<=+b.zone.w && sz.h*s<=+b.zone.h; }
+/* 미리 잰 기준(ROOM_PRESETS)에서 온 배경은 늘 지금 기준 값으로 건다(배경 관리에서 손으로 다시 잰 배경은 그 값). 값은 배경 그림 px(img_w 기준) */
+function roomPresetOf(b){
+  if(typeof ROOM_PRESETS==='undefined'||!b||(b.zone&&b.zone.manual)) return null;
+  const k=b.zone&&b.zone.pk; return (k&&ROOM_PRESETS[k])||Object.values(ROOM_PRESETS).find(q=>q.name===b.name)||null;
+}
+function roomEff(b){
+  const P=roomPresetOf(b); if(!P) return b;
+  const k=(+b.img_w||1536)/1536, z=P.zone, px=v=>v==null?undefined:v*k;
+  return Object.assign({}, b, { px_per_cm:P.px_per_cm*k, line_y:P.line_y*k, line_cm:P.line_cm, gap_cm:P.gap_cm,
+    zone:{ x:z.x*k, y:z.y*k, w:z.w*k, h:z.h*k, cx:px(z.cx), fw:z.fw, lx:z.lx, eye:z.eye, minc:z.minc, maxc:z.maxc, cap:px(z.cap) } });
+}
+/* 작품(묶음) 가운데 높이까지 정한 걸 자리 — 가구 위: 아랫변 = 가구 윗선 + gap(콘솔·침대 18, 소파 22, 낮은 반닫이 28 cm). 빈 벽: 가운데 = eye(기본 145 cm).
+   minc/maxc: 가운데 높이 하한·상한(낮은 반닫이 110 cm 이상, 침대 160 cm 이하). cap: 아랫변이 램프 갓보다 낮지 않게(작가님 2026-12-01 자문 '가') */
+function roomTop(e, sz){
+  const s=+e.px_per_cm, h=sz.h*s, ly=+e.line_y, lc=+e.line_cm, gap=+e.gap_cm||0, z=e.zone||{};
+  let top=gap>0 ? ly-gap*s-h : ly-((z.eye||ROOM_EYE)-lc)*s-h/2;
+  const c=cm=>ly-(cm-lc)*s-h/2;   // 가운데가 cm 높이일 때의 top
+  if(z.minc) top=Math.min(top, c(z.minc));
+  if(z.maxc) top=Math.max(top, c(z.maxc));
+  if(z.cap!=null) top=Math.min(top, z.cap-h);
+  return top;
+}
+/* 벽 범위에 들어가고, 위가 벽 범위 윗선에서 15 cm(높이 80 cm 넘는 큰 작품·짝은 25 cm) 이상 떨어져야 한다(천장에 붙어 보이지 않게, 작가님 2026-12-01) */
+const ROOM_HEAD_CM=15, ROOM_HEAD_BIG_CM=25;
+function roomFits(b, sz){ if(!roomCalibrated(b)||!roomFlat(sz)) return false; const e=roomEff(b), s=+e.px_per_cm; if(!(sz.w*s<=+e.zone.w && sz.h*s<=+e.zone.h)) return false;
+  return roomTop(e, sz)>=+e.zone.y+(sz.h>80?ROOM_HEAD_BIG_CM:ROOM_HEAD_CM)*s; }
+/* 가구 폭 대비 작품 폭(자문 '가'): 작품(짝은 전체)이 가구 폭의 1/4 이상, 짝은 가구 폭을 넘지 않을 때 '잘 맞음'. 가구 폭을 모르면 통과.
+   (1/3로 하면 38 cm 이하 작품은 모든 방에서 빠져 같은 방 두세 곳만 되풀이돼서, 스타일리스트가 말한 아래 선 1/4로 둠) */
+const ROOM_RATIO_MIN=1/4;
+function roomRatioOk(b, sz, pair){ const fw=+(roomEff(b).zone||{}).fw; if(!fw) return true; const r=sz.w/fw; return r>=ROOM_RATIO_MIN && (!pair || r<=1); }
+function roomRatio(b, sz){ const fw=+(roomEff(b).zone||{}).fw; return fw?sz.w/fw:1; }
 /* 걸 자리(배경 px). 가구 위: 아랫변 = 기준선 + gap. 빈 벽(gap 0): 가운데 = 바닥에서 145 cm. 벽 범위 안으로 맞춘 뒤 옮긴 거리(cm)를 더한다 */
 function roomPlace(b, sz, dx, dy){
-  const s=+b.px_per_cm, z=b.zone, w=sz.w*s, h=sz.h*s, ly=+b.line_y, lc=+b.line_cm, gap=+b.gap_cm||0;
-  let top=gap>0 ? ly-gap*s-h : ly-(ROOM_EYE-lc)*s-h/2;
+  const e=roomEff(b), s=+e.px_per_cm, z=e.zone, w=sz.w*s, h=sz.h*s;
+  let top=roomTop(e, sz);
   top=Math.min(Math.max(top, +z.y), +z.y+ +z.h-h);
-  return { x:+z.x+ +z.w/2-w/2+(+dx||0)*s, y:top-(+dy||0)*s, w, h, s };
+  // 가로: 그림 속 가구(침대 머리판·소파·장)의 가운데에 맞춘다(작가님 2026-12-01). 가운데를 모르면 벽 범위 가운데
+  const cx=z.cx!=null ? +z.cx : +z.x+ +z.w/2;
+  const left=Math.min(Math.max(cx-w/2, +z.x), +z.x+ +z.w-w);
+  return { x:left+(+dx||0)*s, y:top-(+dy||0)*s, w, h, s };
 }
-function roomPick(sz, n, exclude){
-  const ok=ROOM.bgs.filter(b=>b.is_active!==false && roomFits(b, sz) && !(exclude||[]).includes(b.id)), out=[];
-  const one=a=>a.length?a[Math.floor(Math.random()*a.length)]:null;
-  const l=one(ok.filter(b=>b.tier!=='apt')); if(l) out.push(l);              // 1순위 고급 하나
-  const a=one(ok.filter(b=>b.tier==='apt')); if(a && out.length<n) out.push(a); // 2순위 아파트 하나
-  while(out.length<n){ const r=one(ok.filter(b=>!out.includes(b))); if(!r) break; out.push(r); }
-  return out.slice(0, n);
+/* 작품마다 걸 방(작가님 2026-12-01 "너가 정해서", 같은 날 전문가 자문 '가'로 다시 고름): 고급 하나 + 아파트 하나. 가구 폭 비율(roomRatioOk)에 맞는 방 안에서 고르고, 30 cm 안팎 작은 작품은 작은 가구 방(반닫이·콘솔·작은 장·책상).
+   배경은 미리 잰 기준의 이름으로 찾는다(이름을 바꾸면 무작위로 돌아간다). 맞는 배경이 없거나 작품이 벽에 안 들어가면 무작위로 채운다 */
+const ROOM_PICKS={
+  'HD-2026-030':['L10-hanok-maru','K4-apt-hallway'],
+  'HD-2026-029':['L5-foyer-2','K7-small-study-room'],
+  'HD-2026-028':['L10-hanok-maru','K7-small-study-room'],
+  'HD-2026-027':['L5-foyer-2','K4-apt-hallway'],
+  'HD-2026-026':['L10-hanok-maru','K4-apt-hallway'],
+  'HD-2026-025':['L5-foyer-2','K7-small-study-room'],
+  'HD-2026-024':['L3-gallery-living','K1-apt-living'],
+  'HD-2026-023':['L4-dining','K5-sage-living-evening'],
+  'HD-2026-022':['L3-gallery-living','K6-dark-cabinet-dining'],
+  'HD-2026-021':['L1-hotel-suite','K2-apt-bedroom'],
+  'HD-2026-020':['L9-concrete-loft','K6-dark-cabinet-dining'],
+  'HD-2026-019':['L2-hotel-lounge','K3-apt-dining'],
+  'HD-2026-018':['L10-hanok-maru','K7-small-study-room'],
+  'HD-2026-017':['L1-hotel-suite-2','K7-small-study-room'],
+  'HD-2026-016':['L4-dining','K2-apt-bedroom'],
+  'HD-2026-015':['L12-refined-hotel-bedroom','K6-dark-cabinet-dining'],
+  'HD-2026-014':['L1-hotel-suite','K4-apt-hallway'],
+  'HD-2026-013':['L10-hanok-maru','K7-small-study-room'],
+  'HD-2026-011':['L10-hanok-maru','K4-apt-hallway'],
+  'HD-2026-010':['L10-hanok-maru','K7-small-study-room'],
+  'HD-2026-009':['L10-hanok-maru','K4-apt-hallway'],
+  'HD-2026-008':['L9-concrete-loft','K6-dark-cabinet-dining'],
+  'HD-2026-007':['L10-hanok-maru','K7-small-study-room'],
+  'HD-2026-006':['L5-foyer-2','K4-apt-hallway'],
+  'HD-2026-005':['L10-hanok-maru','K4-apt-hallway'],
+  'HD-2026-004':['L5-foyer-2','K7-small-study-room'],
+  'HD-2026-003':['L13-city-suite-evening','K5-sage-living-evening'],
+  'HD-2026-002':['L10-hanok-maru','K4-apt-hallway'],
+  'HD-2026-001':['L5-foyer','K7-small-study-room'],
+  'HD-2025-004':['L10-hanok-maru','K4-apt-hallway'],
+  'HD-2025-002':['L10-hanok-maru','K7-small-study-room'],
+  'HD-2025-001':['L5-foyer-2','K7-small-study-room']
+};
+/* 연작은 한 벽에 같이 건다(작가님 2026-12-01). 짝과 사이는 3D 갤러리 작품관과 같게: 도달주의 두 쌍은 6 cm, 바람은 점유는 대기권과 약 20 cm.
+   어느 작품 쪽에서 만들어도 같은 짝이 왼쪽부터 같은 차례로 걸린다. 짝의 사진·크기는 작품 목록(rows)에서 읽는다 */
+const ROOM_SERIES=[
+  { nos:['HD-2026-013','HD-2026-014'], gap:20 },   // 바람은 점유 · 대기권에서 기대권을 기대하며
+  { nos:['HD-2026-019','HD-2026-020'], gap:6 },    // 도달주의 : Dear∞ · ∞From
+  { nos:['HD-2026-021','HD-2026-022'], gap:6 }     // 도달주의 : 擇 · 緣
+];
+/* f(이 작품) → 같이 걸 묶음. parts: 왼쪽부터 {no,image,sz}, sz: 묶음 전체 크기(cm). 짝을 못 찾으면 이 작품 하나만 */
+function roomGroup(f){
+  const me={ no:f.no, image:f.image, sz:roomSize(f.size) }, S=ROOM_SERIES.find(g=>g.nos.includes(f.no));
+  let parts=[me], gap=0;
+  if(S && me.sz){
+    const all=S.nos.map(no=>{ if(no===f.no) return me; const w=(typeof rows!=='undefined'?rows:[]).find(r=>r.no===no); return w&&w.image?{ no, image:w.image, sz:roomSize(w.size) }:null; });
+    if(all.every(p=>p&&roomFlat(p.sz))){ parts=all; gap=S.gap; }
+  }
+  const sz=me.sz && { w:parts.reduce((a,p)=>a+p.sz.w,0)+gap*(parts.length-1), h:Math.max(...parts.map(p=>p.sz.h)), d:Math.max(...parts.map(p=>p.sz.d||0)) };
+  return { parts, gap, sz, key:parts.length>1?parts.map(p=>p.no+'~'+p.image+'~'+p.sz.w+'x'+p.sz.h).join(','):'' };
+}
+async function roomGroupArts(G){ return Promise.all(G.parts.map(async p=>({ art:await roomLoadImg(await roomArtUrl(p.image, p.no)), sz:p.sz }))); }
+function roomPick(sz, n, exclude, no){
+  const pair=ROOM_SERIES.some(g=>g.nos.includes(no)&&g.nos.length>1);
+  const ok=ROOM.bgs.filter(b=>b.is_active!==false && roomFits(b, sz) && !(exclude||[]).includes(b.id));
+  // 등급(고급·아파트)마다: 가구 폭 비율이 맞는 방만. 하나도 없으면(아주 작은 작품) 가구가 가장 작은 방 두 곳(빈 벽 방은 빼고)
+  const pool=t=>{ const a=ok.filter(b=>(b.tier==='apt')===(t==='apt')), g=a.filter(b=>roomRatioOk(b, sz, pair));
+    return g.length?g:a.filter(b=>+roomEff(b).gap_cm>0).sort((x,y)=>roomRatio(y,sz)-roomRatio(x,sz)).slice(0,2); };
+  const one=a=>a.length?a[Math.floor(Math.random()*a.length)]:null, out=[];
+  const want=(ROOM_PICKS[no]||[]).map(k=>ROOM_PRESETS[k]).filter(Boolean);
+  for(const t of ['lux','apt']){ if(out.length>=n) break; const P=pool(t).filter(b=>!out.includes(b));
+    out.push(P.find(b=>want.some(w=>roomPresetOf(b)===w)) || one(P)); }
+  const rest=ok.filter(b=>!out.includes(b)&&roomRatioOk(b, sz, pair));
+  while(out.filter(Boolean).length<n){ const r=one(rest.filter(b=>!out.includes(b))); if(!r) break; out.push(r); }
+  return out.filter(Boolean).slice(0, n);
 }
 /* 합성: 배경 → 그림자 → 작품(실제 비율, 가운데 기준으로 잘라 맞춤) → 가는 테두리 → 벽빛을 아주 살짝 */
-async function roomRender(b, art, sz, dx, dy, maxW){
+async function roomRender(b, art, sz, dx, dy, maxW, set){   // set: 연작 [{art, sz}] 왼쪽부터(gap cm 사이). 있으면 sz 는 묶음 전체 크기
   const bgImg=await roomLoadImg(await signedUrlFor(b.image_file));
   const W=bgImg.naturalWidth, H=bgImg.naturalHeight, k=maxW?Math.min(1, maxW/W):1;
   const c=document.createElement('canvas'); c.width=Math.round(W*k); c.height=Math.round(H*k);
@@ -2682,23 +2776,44 @@ async function roomRender(b, art, sz, dx, dy, maxW){
   const ip=(b.img_w&&b.img_w!==W)?W/b.img_w:1;   // 기준을 잰 크기와 그림 크기가 다르면 맞춘다
   const p=roomPlace(b, sz, dx, dy), s=p.s*ip*k, x=p.x*ip*k, y=p.y*ip*k, w=p.w*ip*k, h=p.h*ip*k;
   // 벽 범위의 평균색(작품에 아주 살짝 입혀 같은 빛 아래 있는 것처럼)
-  const z=b.zone, sx=Math.max(0,Math.round(+z.x*ip*k)), sy=Math.max(0,Math.round(+z.y*ip*k));
+  const z=roomEff(b).zone, lx=+z.lx||0, sx=Math.max(0,Math.round(+z.x*ip*k)), sy=Math.max(0,Math.round(+z.y*ip*k));
   let wall=[240,236,228];
   try{ const d=g.getImageData(sx, sy, Math.max(1,Math.min(c.width-sx, Math.round(+z.w*ip*k))), Math.max(1,Math.min(c.height-sy, Math.round(+z.h*ip*k)))).data;
     let r=0,gg=0,bb=0,n=0; for(let i=0;i<d.length;i+=4*37){ r+=d[i]; gg+=d[i+1]; bb+=d[i+2]; n++; } if(n) wall=[r/n,gg/n,bb/n]; }catch(e){}
-  g.save(); g.shadowColor='rgba(20,14,10,.34)'; g.shadowBlur=Math.max(4,3.2*s); g.shadowOffsetX=.5*s; g.shadowOffsetY=1.8*s;
-  g.fillStyle='#17120f'; g.fillRect(x, y, w, h); g.restore();
-  const aw=art.naturalWidth, ah=art.naturalHeight, want=w/h, have=aw/ah;
-  let cx=0, cy=0, cw=aw, ch=ah; if(have>want){ cw=ah*want; cx=(aw-cw)/2; } else { ch=aw/want; cy=(ah-ch)/2; }
-  g.drawImage(art, cx, cy, cw, ch, x, y, w, h);
-  g.strokeStyle='rgba(0,0,0,.35)'; g.lineWidth=Math.max(1, .15*s); g.strokeRect(x+.5, y+.5, w-1, h-1);
-  const mx=Math.max(...wall)||1; g.save(); g.globalCompositeOperation='multiply';
-  g.fillStyle='rgba('+wall.map(v=>Math.round(v/mx*255)).join(',')+',.5)'; g.fillRect(x, y, w, h); g.restore();
+  const list=set&&set.parts&&set.parts.length>1 ? set.parts : [{ art, sz }], gap=set&&set.gap||0;
+  // 그림자 두 겹(자문 '가', 2026-12-01): 벽에 닿은 진한 그림자 + 넓게 퍼진 그림자. 창 쪽 반대로 조금 밀리고(lx), 어두운 방은 1.5배
+  const dark=(0.299*wall[0]+0.587*wall[1]+0.114*wall[2])<110, sh=dark?1.5:1;
+  const shadow=(X,Y,W2,H2,blur,ox,oy,a)=>{ g.save(); g.shadowColor='rgba(20,14,10,'+Math.min(.9,a*sh).toFixed(3)+')'; g.shadowBlur=Math.max(1,blur*s);
+    g.shadowOffsetX=ox*s; g.shadowOffsetY=oy*s; g.fillStyle='#17120f'; g.fillRect(X, Y, W2, H2); g.restore(); };
+  let px=x;
+  for(const it of list){   // 묶음 안에서 왼쪽부터, 세로는 가운데를 맞춘다
+    const iw=it.sz.w*s, ih=it.sz.h*s, iy=y+(h-ih)/2, A=it.art;
+    shadow(px, iy, iw, ih, 4, lx*1.2, 2, .25);
+    shadow(px, iy, iw, ih, .4, lx*.15, .3, .45);
+    const aw=A.naturalWidth, ah=A.naturalHeight, want=iw/ih, have=aw/ah;
+    let cx=0, cy=0, cw=aw, ch=ah; if(have>want){ cw=ah*want; cx=(aw-cw)/2; } else { ch=aw/want; cy=(ah-ch)/2; }
+    g.drawImage(roomSoft(A, cx, cy, cw, ch, Math.max(1,Math.round(iw)), Math.max(1,Math.round(ih))), px, iy, iw, ih);
+    g.strokeStyle='rgba(0,0,0,.35)'; g.lineWidth=Math.max(1, .15*s); g.strokeRect(px+.5, iy+.5, iw-1, ih-1);
+    const mx=Math.max(...wall)||1; g.save(); g.globalCompositeOperation='multiply';
+    g.fillStyle='rgba('+wall.map(v=>Math.round(v/mx*255)).join(',')+',.5)'; g.fillRect(px, iy, iw, ih); g.restore();
+    px+=iw+gap*s;
+  }
   return c;
+}
+/* 선명도를 배경 사진에 맞춘다(자문 '가'): 걸 크기로 먼저 줄이고, 0.4 px 흐림 + 아주 옅은 알갱이(2~3 %) */
+let ROOM_NOISE=null;
+function roomSoft(A, cx, cy, cw, ch, W, H){
+  const o=document.createElement('canvas'); o.width=W; o.height=H; const q=o.getContext('2d');
+  q.imageSmoothingQuality='high'; q.filter='blur(0.4px)'; q.drawImage(A, cx, cy, cw, ch, 0, 0, W, H); q.filter='none';
+  if(!ROOM_NOISE){ ROOM_NOISE=document.createElement('canvas'); ROOM_NOISE.width=ROOM_NOISE.height=128; const n=ROOM_NOISE.getContext('2d'), d=n.createImageData(128,128);
+    let r=12345; for(let i=0;i<d.data.length;i+=4){ r=r*16807%2147483647; const v=Math.round(r/2147483647*255); d.data[i]=d.data[i+1]=d.data[i+2]=v; d.data[i+3]=255; } n.putImageData(d,0,0); }
+  q.save(); q.globalCompositeOperation='overlay'; q.globalAlpha=.05; q.fillStyle=q.createPattern(ROOM_NOISE,'repeat'); q.fillRect(0,0,W,H); q.restore();
+  return o;
 }
 function roomForm(){ const q=n=>{ const el=document.querySelector('#eBody [name="'+n+'"]'); return el?el.value.trim():''; };
   return { image:q('image'), size:q('size'), no:q('no'), title:q('title_ko')||q('title') }; }
-const roomKey=(f,b,r)=>[f.image, f.size, b.id, b.updated_at||'', (+r.dx||0).toFixed(1), (+r.dy||0).toFixed(1)].join('|');
+const ROOM_RULES='r2';   // 합성 규칙이 바뀌면 올려서 다시 만들게 한다(r2: 2026-12-01 자문 반영)
+const roomKey=(f,b,r)=>{ const G=roomGroup(f); return [ROOM_RULES, f.image, f.size, b.id, b.updated_at||'', (+r.dx||0).toFixed(1), (+r.dy||0).toFixed(1)].concat(G.key?[G.key]:[]).join('|'); };
 
 /* 작품 편집의 「공간 연출」 칸 */
 async function roomOpen(workId){
@@ -2713,12 +2828,12 @@ async function roomOpen(workId){
   roomRenderPanel();
 }
 function roomAuto(){
-  const sz=roomSize(roomForm().size); if(!sz) return;
-  ROOM.rows=roomPick(sz, 2).map(b=>({ id:null, bg:b.id, dx:0, dy:0, key:'', is_public:true }));
+  const f=roomForm(), sz=roomGroup(f).sz; if(!sz) return;
+  ROOM.rows=roomPick(sz, 2, null, f.no).map(b=>({ id:null, bg:b.id, dx:0, dy:0, key:'', is_public:true }));
 }
 function roomRenderPanel(){
   const box=$('#roomManager'); if(!box||!ROOM.ready) return;
-  const f=roomForm(), sz=roomSize(f.size), ready=ROOM.bgs.filter(b=>b.is_active!==false&&roomCalibrated(b));
+  const f=roomForm(), sz=roomGroup(f).sz, ready=ROOM.bgs.filter(b=>b.is_active!==false&&roomCalibrated(b));
   let note='';
   if(!ready.length) note='배경이 아직 없어요. 위 「작품 관리」의 <b>배경 관리</b>에서 배경을 올리고 기준을 정해 주세요.';
   else if(!sz) note='크기(cm)를 「45 × 45」처럼 넣으면 실제 크기로 걸어요.';
@@ -2754,10 +2869,10 @@ function roomRenderPanel(){
 }
 async function roomDrawCard(i){
   const cv=document.getElementById('rvCv'+i), r=ROOM.rows[i]; if(!cv||!r) return;
-  const b=roomBg(r.bg), f=roomForm(), sz=roomSize(f.size); if(!b||!sz) return;
+  const b=roomBg(r.bg), f=roomForm(), G=roomGroup(f), sz=G.sz; if(!b||!sz) return;
   try{
-    const art=await roomLoadImg(await roomArtUrl(f.image, f.no));
-    const c=await roomRender(b, art, sz, r.dx, r.dy, 720);
+    const set={ parts:await roomGroupArts(G), gap:G.gap };
+    const c=await roomRender(b, set.parts[0].art, sz, r.dx, r.dy, 720, set);
     cv.width=c.width; cv.height=c.height; cv.getContext('2d').drawImage(c, 0, 0);
     if(ROOM.adjust===i) roomWireDrag(cv, i, b, c.width);
   }catch(e){ const g=cv.getContext('2d'); cv.width=720; cv.height=480; g.fillStyle='#f3f1ec'; g.fillRect(0,0,720,480); g.fillStyle='#8a8f98'; g.font='16px sans-serif'; g.fillText(e.message, 24, 40); }
@@ -2775,19 +2890,19 @@ function roomWireDrag(cv, i, b, drawnW){
 async function roomSave(workId, f){
   if(!ROOM.ready||!workId) return;
   f=f||roomForm();
-  const sz=roomSize(f.size);
+  const G=roomGroup(f), sz=G.sz;
   if(!ROOM.rows.length && !ROOM.cleared) roomAuto();
   for(const id of ROOM.removed){ const d=await sb.from('work_photos').delete().eq('id', id); if(d.error) throw d.error; }
   ROOM.removed=[];
   if(!sz||!roomFlat(sz)||!f.image) return;
-  let art=null;
+  let set=null;
   for(let i=0;i<ROOM.rows.length;i++){
     const r=ROOM.rows[i], b=roomBg(r.bg); if(!b) continue;
     const key=roomKey(f,b,r), base={ sort_order:100+i, is_public:!!r.is_public, caption_ko:ROOM_CAP.ko, caption_en:ROOM_CAP.en,
       alt_text:(f.title?f.title+' — ':'')+'공간 연출 합성 이미지', room_bg:b.id, room_dx_cm:+(+r.dx||0).toFixed(1), room_dy_cm:+(+r.dy||0).toFixed(1) };
     if(r.id && r.key===key){ const u=await sb.from('work_photos').update(base).eq('id', r.id); if(u.error) throw u.error; continue; }
-    art=art||await roomLoadImg(await roomArtUrl(f.image, f.no));
-    const c=await roomRender(b, art, sz, r.dx, r.dy, 2000);
+    set=set||{ parts:await roomGroupArts(G), gap:G.gap };
+    const c=await roomRender(b, set.parts[0].art, sz, r.dx, r.dy, 2000, set);
     const blob=await new Promise(res=>c.toBlob(res, 'image/jpeg', .9));
     const path=(f.no||'artwork')+'/room-'+b.id+'-'+Date.now()+'.jpg';
     const up=await sb.storage.from('artwork-masters').upload(path, blob, { contentType:'image/jpeg', upsert:false }); if(up.error) throw up.error;
@@ -2802,13 +2917,13 @@ async function roomBulk(){
   if(!ROOM.bgs.some(b=>b.is_active!==false&&roomCalibrated(b))){ alert('기준을 정한 배경이 없어요. 「배경 관리」에서 먼저 배경을 올려 주세요.'); return; }
   const have=await sb.from('work_photos').select('work_id').not('room_bg', 'is', null); if(have.error){ toast('불러오기 실패: '+have.error.message); return; }
   const done=new Set((have.data||[]).map(r=>r.work_id));
-  const todo=rows.filter(r=>r._id && !done.has(r._id) && r.image && roomFlat(roomSize(r.size)) && roomPick(roomSize(r.size), 1).length);
+  const todo=rows.filter(r=>r._id && !done.has(r._id) && r.image && roomFlat(roomSize(r.size)) && roomPick(roomGroup({ no:r.no, image:r.image, size:r.size }).sz, 1).length);
   if(!todo.length){ toast('새로 만들 작품이 없어요(모두 공간 연출이 있거나, 크기·사진이 없거나, 입체 작품이에요)'); return; }
   if(!confirm('공간 연출이 없는 작품 '+todo.length+'점에 배경 2장씩 자동으로 만들어 넣을까요?\n(둘 다 「홈페이지에 올리기」로 들어가고, 작품마다 나중에 바꿀 수 있어요. 홈페이지에는 「홈페이지에 반영」 뒤에 나와요)')) return;
   let ok=0, fail=0;
   for(const r of todo){
     toast('공간 연출 만드는 중… '+(ok+fail+1)+'/'+todo.length+' · '+(r.title||r.no));
-    ROOM.rows=roomPick(roomSize(r.size), 2).map(b=>({ id:null, bg:b.id, dx:0, dy:0, key:'', is_public:true })); ROOM.removed=[]; ROOM.cleared=false;
+    ROOM.rows=roomPick(roomGroup({ no:r.no, image:r.image, size:r.size }).sz, 2, null, r.no).map(b=>({ id:null, bg:b.id, dx:0, dy:0, key:'', is_public:true })); ROOM.removed=[]; ROOM.cleared=false;
     try{ await roomSave(r._id, { image:r.image, size:r.size, no:r.no, title:r.title }); ok++; }catch(e){ console.warn('공간 연출 실패', r.no, e); fail++; }
   }
   ROOM.rows=[];
@@ -2821,6 +2936,7 @@ async function roomBgOpen(){
   if(!await roomInit(true)){ $('#rbBody').innerHTML='<p class="hint" style="padding:8px 0">아직 쓸 수 없어요 — Supabase SQL Editor 에서 <b>supabase/schema/room_views_2026-11.sql</b> 을 한 번 실행한 뒤 다시 열어 주세요.</p>'; dlg.showModal(); return; }
   ROOM.ed=null; roomBgList(); dlg.showModal();
   if(ROOM.bgs.length) roomBgEdit(ROOM.bgs[0].id);
+  const n=await roomAutoFill(); if(n){ toast('✅ 배경 '+n+'장의 기준을 그림으로 찾아 채웠어요'); const cur=ROOM.ed&&ROOM.ed.b.id; if(cur) roomBgEdit(cur); else roomBgList(); }
 }
 function roomBgList(){
   const cur=ROOM.ed&&ROOM.ed.b.id;
@@ -2837,29 +2953,67 @@ function roomBgList(){
 /* 공간 연출 배경 12장(2026-11-18 GPT, room-backgrounds 가지)의 기준을 그림에서 재 둔 값. 같은 이름 파일을 올리면 자동으로 채운다(배경 관리에서 고칠 수 있음).
    가구 폭·높이는 GPT 그림이 프롬프트 치수와 조금씩 달라 폭과 높이를 함께 보고 맞췄다. gap 0 = 가구 없는 빈 벽(작품 가운데 145 cm) */
 const ROOM_PRESETS={
-  'L1-hotel-suite':{name:'L1 호텔 스위트 침실', tier:'lux', meas_px:560, meas_cm:186.7, px_per_cm:3.0, line_y:482, line_cm:110.0, gap_cm:18, zone:{x:240,y:115,w:1180,h:350}},
-  'L1-hotel-suite-2':{name:'L1 호텔 스위트 침실 2', tier:'lux', meas_px:788, meas_cm:202.1, px_per_cm:3.9, line_y:521, line_cm:101.0, gap_cm:18, zone:{x:110,y:10,w:1400,h:495}},
-  'L2-hotel-lounge':{name:'L2 호텔 라운지', tier:'lux', meas_px:962, meas_cm:267.2, px_per_cm:3.6, line_y:633, line_cm:66.4, gap_cm:22, zone:{x:190,y:30,w:1130,h:585}},
-  'L3-gallery-living':{name:'L3 갤러리풍 거실', tier:'lux', meas_px:1065, meas_cm:226.6, px_per_cm:4.7, line_y:560, line_cm:75.5, gap_cm:22, zone:{x:200,y:20,w:1140,h:525}},
-  'L4-dining':{name:'L4 다이닝룸', tier:'lux', meas_px:940, meas_cm:191.8, px_per_cm:4.9, line_y:613, line_cm:70.4, gap_cm:25, zone:{x:150,y:20,w:1300,h:575}},
-  'L5-foyer':{name:'L5 현관 포이어', tier:'lux', meas_px:629, meas_cm:166.0, px_per_cm:3.79, line_y:662, line_cm:79.9, gap_cm:25, zone:{x:100,y:20,w:1350,h:625}},
-  'L5-foyer-2':{name:'L5 현관 포이어 2', tier:'lux', meas_px:443, meas_cm:144.8, px_per_cm:3.06, line_y:720, line_cm:80.1, gap_cm:25, zone:{x:120,y:20,w:1300,h:685}},
-  'L6-library':{name:'L6 서재 라운지', tier:'lux', meas_px:380, meas_cm:100.0, px_per_cm:3.8, line_y:845, line_cm:0.0, gap_cm:0, zone:{x:130,y:30,w:900,h:770}},
-  'K1-apt-living':{name:'K1 아파트 거실', tier:'apt', meas_px:960, meas_cm:218.2, px_per_cm:4.4, line_y:563, line_cm:69.8, gap_cm:22, zone:{x:230,y:90,w:1030,h:455}},
-  'K2-apt-bedroom':{name:'K2 아파트 침실', tier:'apt', meas_px:542, meas_cm:159.9, px_per_cm:3.39, line_y:500, line_cm:84.1, gap_cm:18, zone:{x:200,y:40,w:1280,h:440}},
-  'K3-apt-dining':{name:'K3 아파트 다이닝', tier:'apt', meas_px:350, meas_cm:100.0, px_per_cm:3.5, line_y:828, line_cm:0.0, gap_cm:0, zone:{x:170,y:80,w:1270,h:520}},
-  'K4-apt-hallway':{name:'K4 아파트 복도·현관', tier:'apt', meas_px:463, meas_cm:110.2, px_per_cm:4.2, line_y:617, line_cm:77.6, gap_cm:25, zone:{x:120,y:50,w:1260,h:550}},
+  'L1-hotel-suite':{fp:'3fff47ff47fe47fe47fe47fe47fe4dee4eaa43a057f047f847fa3ffa5ff26eda', name:'L1 호텔 스위트 침실', tier:'lux', meas_px:560, meas_cm:186.7, px_per_cm:3.0, line_y:482, line_cm:110.0, gap_cm:18, zone:{x:240,y:115,w:1180,h:350,cx:768,fw:186.7,lx:1,maxc:160}},
+  'L1-hotel-suite-2':{fp:'8fff9fff9fff9fff97ff9fff97ff9fff9ff79776c7778ffe9efc9ffc5dfc2dfe', name:'L1 호텔 스위트 침실 2', tier:'lux', meas_px:788, meas_cm:202.1, px_per_cm:3.9, line_y:521, line_cm:101.0, gap_cm:18, zone:{x:110,y:10,w:1400,h:495,cx:768,fw:202.1,lx:1,maxc:160}},
+  'L2-hotel-lounge':{fp:'87ff87ff85ff8bff87f787fb8ffd8fff87fb8bfb94d6d154deb4bf3acf50ad7d', name:'L2 호텔 라운지', tier:'lux', meas_px:962, meas_cm:267.2, px_per_cm:3.6, line_y:633, line_cm:66.4, gap_cm:22, zone:{x:190,y:30,w:1130,h:585,cx:756,fw:267.2,lx:1}},
+  'L3-gallery-living':{fp:'13ff33ffb7fffbeff7ffffffffffffffffeefb68a944af7cbf7899fcfd28ed80', name:'L3 갤러리풍 거실', tier:'lux', meas_px:1065, meas_cm:226.6, px_per_cm:4.7, line_y:560, line_cm:75.5, gap_cm:22, zone:{x:200,y:20,w:1140,h:525,cx:770,fw:226.6,lx:1}},
+  'L4-dining':{fp:'57ee7fff3fff1f7f17ff9fffdfffffffdfb3df71f7586778235867582fa0bfd2', name:'L4 다이닝룸', tier:'lux', meas_px:940, meas_cm:191.8, px_per_cm:4.9, line_y:613, line_cm:70.4, gap_cm:18, zone:{x:150,y:20,w:1300,h:575,cx:766,fw:191.8,lx:1}},
+  'L5-foyer':{fp:'dffffdfff7fffbffffffefff6fff67ff65ffec3f6ae77ee3ba63fae79b2a6be7', name:'L5 현관 포이어', tier:'lux', meas_px:629, meas_cm:166.0, px_per_cm:3.79, line_y:662, line_cm:79.9, gap_cm:18, zone:{x:100,y:20,w:1350,h:625,cx:761,fw:166,lx:1,cap:520}},
+  'L5-foyer-2':{fp:'3fff3fff37ff3fff7fff3fff7fff3fff3fff3eff3a5f3e8f3fc73dd72dd7fed5', name:'L5 현관 포이어 2', tier:'lux', meas_px:443, meas_cm:144.8, px_per_cm:3.06, line_y:720, line_cm:80.1, gap_cm:18, zone:{x:120,y:20,w:1300,h:685,cx:757,fw:144.8,lx:1,cap:625}},
+  'L6-library':{fp:'008900040008000000000000800080000018004c02aa01f403f007e803fc009a', name:'L6 서재 라운지', tier:'lux', meas_px:380, meas_cm:100.0, px_per_cm:3.8, line_y:845, line_cm:0.0, gap_cm:0, zone:{x:130,y:30,w:1380,h:770,cx:1217,fw:151,lx:-1}},
+  'K1-apt-living':{fp:'0fff43ffc7ff43ff47ff47fe47ff47ff47fe49b34d914ff85ffa7fb1effbe3fe', name:'K1 아파트 거실', tier:'apt', meas_px:960, meas_cm:218.2, px_per_cm:4.4, line_y:563, line_cm:69.8, gap_cm:22, zone:{x:230,y:90,w:1030,h:455,cx:770,fw:218.2,lx:1}},
+  'K2-apt-bedroom':{fp:'87ff83ff87ff87ff87ff8fff8fff8fff936fafa7a7f3aff1ade916ebbf018fb5', name:'K2 아파트 침실', tier:'apt', meas_px:542, meas_cm:159.9, px_per_cm:3.39, line_y:500, line_cm:84.1, gap_cm:18, zone:{x:200,y:40,w:1280,h:440,cx:775,fw:159.9,lx:1,maxc:160}},
+  'K3-apt-dining':{fp:'8eff8fff87ff87ff8ffd87fd8fff8fff8fdf8c9f9ff394d196f19ef37ef17ed3', name:'K3 아파트 다이닝', tier:'apt', meas_px:350, meas_cm:100.0, px_per_cm:3.5, line_y:828, line_cm:0.0, gap_cm:0, zone:{x:170,y:80,w:1270,h:520,cx:766,fw:257,lx:1,eye:140}},
+  'K4-apt-hallway':{fp:'ddfefffbfdff1fff3fff3fffbfff9fff9fff97ff47c727c7b7c73f47ff83e7cf', name:'K4 아파트 복도·현관', tier:'apt', meas_px:463, meas_cm:110.2, px_per_cm:4.2, line_y:617, line_cm:77.6, gap_cm:18, zone:{x:120,y:50,w:1260,h:550,cx:755,fw:110.2,lx:1}},
   // 2차(2026-11-19): 벽 색·재질·빛을 서로 다르게. 낮은 벤치(L9·L11)는 가구 위가 아니라 빈 벽처럼 가운데 145 cm
-  'L7-navy-lounge-evening':{name:'L7 남색 벽 라운지 · 저녁', tier:'lux', meas_px:1045, meas_cm:227.2, px_per_cm:4.6, line_y:598, line_cm:71.1, gap_cm:22, zone:{x:160,y:40,w:1220,h:535}},
-  'L8-walnut-panel-study':{name:'L8 월넛 판벽 서재', tier:'lux', meas_px:770, meas_cm:213.9, px_per_cm:3.6, line_y:682, line_cm:64.7, gap_cm:25, zone:{x:120,y:40,w:1300,h:615}},
-  'L9-concrete-loft':{name:'L9 콘크리트 로프트', tier:'lux', meas_px:795, meas_cm:227.1, px_per_cm:3.5, line_y:875, line_cm:0.0, gap_cm:0, zone:{x:120,y:110,w:1100,h:640}},
-  'L10-hanok-maru':{name:'L10 한옥 대청마루', tier:'lux', meas_px:439, meas_cm:107.1, px_per_cm:4.1, line_y:672, line_cm:56.1, gap_cm:25, zone:{x:240,y:150,w:1140,h:500}},
-  'L11-marble-lobby':{name:'L11 대리석 호텔 로비', tier:'lux', meas_px:982, meas_cm:261.9, px_per_cm:3.75, line_y:865, line_cm:0.0, gap_cm:0, zone:{x:210,y:40,w:1120,h:670}},
-  'K5-sage-living-evening':{name:'K5 회녹색 거실 · 저녁', tier:'apt', meas_px:960, meas_cm:208.7, px_per_cm:4.6, line_y:580, line_cm:75.0, gap_cm:22, zone:{x:200,y:60,w:1140,h:500}},
-  'K6-dark-cabinet-dining':{name:'K6 짙은 나무장 다이닝', tier:'apt', meas_px:892, meas_cm:193.9, px_per_cm:4.6, line_y:690, line_cm:55.4, gap_cm:25, zone:{x:200,y:40,w:900,h:630}},
-  'K7-small-study-room':{name:'K7 작은 서재방', tier:'apt', meas_px:577, meas_cm:144.2, px_per_cm:4.0, line_y:657, line_cm:65.8, gap_cm:25, zone:{x:160,y:40,w:1340,h:595}},
+  'L7-navy-lounge-evening':{fp:'060f200f809ee400f408744079017b511e455377596751f55f45572571f16222', name:'L7 남색 벽 라운지 · 저녁', tier:'lux', meas_px:1045, meas_cm:227.2, px_per_cm:4.6, line_y:598, line_cm:71.1, gap_cm:22, zone:{x:160,y:40,w:1220,h:535,cx:768,fw:227.2,lx:0}},
+  'L8-walnut-panel-study':{fp:'0754075503520342034103460344a3402741274207402354205f2a463563c5ce', name:'L8 월넛 판벽 서재', tier:'lux', meas_px:770, meas_cm:213.9, px_per_cm:3.6, line_y:682, line_cm:64.7, gap_cm:18, zone:{x:120,y:40,w:1300,h:615,cx:753,fw:213.9,lx:-1}},
+  'L9-concrete-loft':{fp:'949702df10b704d712b604bd12dd02be0a9e145f30f7115f37d6325633d212f6', name:'L9 콘크리트 로프트', tier:'lux', meas_px:795, meas_cm:227.1, px_per_cm:3.5, line_y:875, line_cm:0.0, gap_cm:0, zone:{x:120,y:110,w:1100,h:640,cx:768,fw:227.1,lx:0}},
+  'L10-hanok-maru':{fp:'5886c6de84ff86de9bfa9ff69ff69ffe9fde9ffe8fca9f42974297ed1fca5fce', name:'L10 한옥 대청마루', tier:'lux', meas_px:439, meas_cm:107.1, px_per_cm:4.1, line_y:672, line_cm:56.1, gap_cm:28, zone:{x:240,y:150,w:1140,h:500,cx:765,fw:107.1,lx:1,minc:110}},
+  'L11-marble-lobby':{fp:'a32d649b7a1172297af1411d6bd16ad33da219223aa23522a9baaf0a75697521', name:'L11 대리석 호텔 로비', tier:'lux', meas_px:982, meas_cm:261.9, px_per_cm:3.75, line_y:865, line_cm:0.0, gap_cm:0, zone:{x:210,y:40,w:1120,h:670,cx:765,fw:261.9,lx:0}},
+  'K5-sage-living-evening':{fp:'00018023405300710071007100f900710063016f094f292f22efa96e58b1479d', name:'K5 회녹색 거실 · 저녁', tier:'apt', meas_px:960, meas_cm:208.7, px_per_cm:4.6, line_y:580, line_cm:75.0, gap_cm:22, zone:{x:200,y:60,w:1140,h:500,cx:833,fw:208.7,lx:1}},
+  'K6-dark-cabinet-dining':{fp:'0fff8fff8fff9fff9fff9fff9fff9ff99ff99feb9fe93ff85ff85fb8ded01fb2', name:'K6 짙은 나무장 다이닝', tier:'apt', meas_px:892, meas_cm:193.9, px_per_cm:4.6, line_y:690, line_cm:55.4, gap_cm:18, zone:{x:200,y:40,w:900,h:630,cx:785,fw:193.9,lx:1}},
+  'K7-small-study-room':{fp:'82bf85bf87ff8bff83ff87ff8dff8bff86ff847f86278dd39dd38d538d53865f', name:'K7 작은 서재방', tier:'apt', meas_px:577, meas_cm:144.2, px_per_cm:4.0, line_y:657, line_cm:65.8, gap_cm:18, zone:{x:160,y:40,w:1340,h:595,cx:757,fw:144.2,lx:1}},
+  // 3차(2026-12-01): 호텔 침실 둘. 헤드보드 폭으로 재고 협탁 높이(50~57 cm)로 맞춤
+  'L12-refined-hotel-bedroom':{fp:'935388f78afb8aff8eff8eef8fe79fe794d79377a7d78ffdc7ed97a797f58fb7', name:'L12 호텔 침실 · 은은한 빛', tier:'lux', meas_px:702, meas_cm:195.0, px_per_cm:3.6, line_y:528, line_cm:89.4, gap_cm:18, zone:{x:235,y:40,w:1092,h:470,cx:780,fw:195,lx:0,maxc:160}},
+  'L13-city-suite-evening':{fp:'03fd057c087c0c7d047d00fd00fd06f9203928f900dd81e9aaabe71e6986434c', name:'L13 도시 스위트 · 저녁', tier:'lux', meas_px:638, meas_cm:210.0, px_per_cm:3.04, line_y:528, line_cm:95.4, gap_cm:18, zone:{x:30,y:60,w:1162,h:455,cx:610,fw:210,lx:-1,maxc:160}},
 };
+/* 배경 그림의 지문(2026-12-01): 파일 이름이 바뀌어 올라와도(휴대폰·메신저로 옮기면 'exec…'처럼 바뀐다) 그림을 보고 미리 잰 기준을 찾는다.
+   17×16 흑백으로 줄여 옆 칸과 밝기를 견준 256비트. 22장끼리는 45비트 넘게 다르고, 같은 그림 사본(webp·jpg로 바뀐 것)은 30비트 안쪽 */
+function roomFp(im){
+  const c1=document.createElement('canvas'); c1.width=136; c1.height=128; const g1=c1.getContext('2d'); g1.imageSmoothingQuality='high'; g1.drawImage(im,0,0,136,128);
+  const c2=document.createElement('canvas'); c2.width=17; c2.height=16; const g2=c2.getContext('2d'); g2.imageSmoothingQuality='high'; g2.drawImage(c1,0,0,17,16);
+  const d=g2.getImageData(0,0,17,16).data, L=i=>.299*d[i*4]+.587*d[i*4+1]+.114*d[i*4+2]; let bits='';
+  for(let r=0;r<16;r++) for(let c=0;c<16;c++) bits+=L(r*17+c)>L(r*17+c+1)?'1':'0';
+  let hex=''; for(let k=0;k<256;k+=4) hex+=parseInt(bits.slice(k,k+4),2).toString(16); return hex;
+}
+function roomFpDist(a,b){ let n=0; for(let k=0;k<64;k++){ let x=parseInt(a[k],16)^parseInt(b[k],16); while(x){ n+=x&1; x>>=1; } } return n; }
+/* 그림에 맞는 미리 잰 기준(그림 크기에 맞춰 px 값을 늘이고 줄임). 없으면 null */
+function roomPresetFor(im){
+  const w=im.naturalWidth, h=im.naturalHeight; if(!w||Math.abs(w/h-1.5)>.02) return null;
+  const f=roomFp(im), list=Object.entries(ROOM_PRESETS).map(([k,v])=>[roomFpDist(f,v.fp),k]).sort((a,b)=>a[0]-b[0]);
+  if(!list.length||list[0][0]>36||(list[1]&&list[1][0]-list[0][0]<15)) return null;
+  const P=ROOM_PRESETS[list[0][1]], k=w/1536, o={ name:P.name, tier:P.tier, meas_px:P.meas_px*k, meas_cm:P.meas_cm, px_per_cm:P.px_per_cm*k, line_y:P.line_y*k, line_cm:P.line_cm, gap_cm:P.gap_cm,
+    zone:Object.assign({ x:Math.round(P.zone.x*k), y:Math.round(P.zone.y*k), w:Math.round(P.zone.w*k), h:Math.round(P.zone.h*k), pk:list[0][1] }, P.zone.cx!=null?{ cx:Math.round(P.zone.cx*k) }:{}) };
+  return o;
+}
+/* 기준이 비어 있는 배경을 그림으로 찾아 채운다(배경 관리를 열 때). 사람이 정한 값은 건드리지 않는다 */
+async function roomAutoFill(){
+  let n=0;
+  for(const b of ROOM.bgs){
+    if(roomCalibrated(b)||!b.image_file) continue;
+    try{
+      const im=await roomLoadImg(await signedUrlFor(b.image_file)), pre=roomPresetFor(im); if(!pre) continue;
+      const row=Object.assign({}, pre, { updated_at:new Date().toISOString() });
+      if(b.name && !/^(exec|img|image|download|kakaotalk|\d|[0-9a-f]{6,})/i.test(b.name)) delete row.name;   // 직접 지은 이름은 둔다
+      const res=await sb.from('room_backgrounds').update(row).eq('id', b.id).select('*').single();
+      if(!res.error){ Object.assign(b, res.data); n++; }
+    }catch(e){ console.warn('공간 연출 기준 자동 채우기', b.id, e); }
+  }
+  return n;
+}
 async function roomBgUpload(files){
+  let hit=0;
   for(const file of files){
     try{
       toast('배경 올리는 중… '+file.name);
@@ -2868,12 +3022,12 @@ async function roomBgUpload(files){
       const id='bg-'+Date.now(), ref=await uploadJpegToStorage(jpeg, 'rooms/'+id+'.jpg');
       const name=file.name.replace(/\.[a-z0-9]+$/i, '').replace(/[-_]+/g, ' ').trim();
       const tier=/^K|apt|아파트/i.test(file.name)?'apt':'lux';
-      const base=file.name.replace(/\.[a-z0-9]+$/i, ''), pre=ROOM_PRESETS[base]&&im.naturalWidth===1536?ROOM_PRESETS[base]:null;   // 미리 잰 기준(같은 크기일 때만)
+      const pre=roomPresetFor(im); if(pre) hit++;   // 미리 잰 기준: 파일 이름이 아니라 그림으로 찾는다(2026-12-01)
       const ins=await sb.from('room_backgrounds').insert(Object.assign({ id, name, tier, image_file:ref, img_w:im.naturalWidth, img_h:im.naturalHeight, sort_order:ROOM.bgs.length }, pre||{})).select('*').single();
       if(ins.error) throw ins.error; ROOM.bgs.push(ins.data); ROOM.ed={ b:ins.data };
     }catch(e){ toast('배경 올리기 실패: '+(e.message||e)); }
   }
-  toast('✅ 배경을 올렸어요 — 오른쪽에서 기준 세 가지를 정해 주세요'); roomBgList();
+  toast(hit===files.length?'✅ 배경을 올렸어요 — 기준은 그림으로 찾아 채웠어요':hit?'✅ 배경을 올렸어요 — '+hit+'장은 기준을 채웠고, 나머지는 오른쪽에서 기준 세 가지를 정해 주세요':'✅ 배경을 올렸어요 — 오른쪽에서 기준 세 가지를 정해 주세요'); roomBgList();
 }
 function roomBgEdit(id){ const b=roomBg(id); if(!b) return; ROOM.ed={ b:JSON.parse(JSON.stringify(b)), mode:'', pts:[], test:'' }; roomBgList(); }
 function roomBgEditor(){
@@ -2934,7 +3088,9 @@ function roomBgWire(){
   cv.onpointerup=()=>{ if(!start) return; start=null; if(e.drag&&e.drag.w>10&&e.drag.h>10){ b.zone={ x:Math.round(e.drag.x), y:Math.round(e.drag.y), w:Math.round(e.drag.w), h:Math.round(e.drag.h) }; } e.drag=null; e.mode=''; roomBgEditor(); };
 }
 async function roomBgSave(){
-  const b=ROOM.ed.b;
+  const b=ROOM.ed.b, o=ROOM.bgs.find(x=>x.id===b.id)||{};
+  // 손으로 다시 잰 배경은 미리 잰 기준을 따르지 않는다
+  if(b.zone && (['meas_px','meas_cm','line_y','line_cm','gap_cm'].some(k=>+o[k]!==+b[k]) || JSON.stringify(o.zone)!==JSON.stringify(b.zone))) b.zone=Object.assign({}, b.zone, { manual:true });
   const row={ name:b.name||null, tier:b.tier==='apt'?'apt':'lux', meas_px:b.meas_px??null, meas_cm:b.meas_cm??null,
     px_per_cm:(b.meas_px&&b.meas_cm)?b.meas_px/b.meas_cm:(b.px_per_cm??null), line_y:b.line_y??null, line_cm:b.line_cm??null,
     gap_cm:+b.gap_cm||0, zone:b.zone||null, is_active:b.is_active!==false, updated_at:new Date().toISOString() };

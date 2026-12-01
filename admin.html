@@ -13,9 +13,10 @@
 <meta name="robots" content="noindex,nofollow,noarchive">
 <style>
 :root{
-  --bg:#f7f5f1; --card:#ffffff; --ink:#1e2430; --sub:#6b7280; --line:#e5e1d8;
-  --accent:#1a3c5e; --accent2:#2e6da4; --sold:#b0453a; --avail:#2e7d54; --nfs:#8a6d3b; --planned:#6b5ca5;
-  --shadow:0 1px 3px rgba(30,36,48,.08),0 4px 16px rgba(30,36,48,.06);
+  /* 겉모양 B안 '밝고 또렷한'(작가님 2026-12-01): 흰 바탕, 회색 메뉴, 검정 단추, 그림자 없음 */
+  --bg:#ffffff; --card:#ffffff; --ink:#18181b; --sub:#71717a; --line:#e4e4e7;
+  --accent:#18181b; --accent2:#2563eb; --sold:#b0453a; --avail:#2e7d54; --nfs:#8a6d3b; --planned:#6b5ca5;
+  --shadow:none;
 }
 *{box-sizing:border-box; margin:0; padding:0}
 body{background:var(--bg); color:var(--ink); font-family:'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif; line-height:1.55}
@@ -698,6 +699,38 @@ form select.pick, .exform select.pick{margin-bottom:4px; color:var(--sub)}
   #toast, #toast.show{transform:translateX(-50%)}
   .ho-it .ho-grip, .ho-it .ho-mv{transition:none}
 }
+/* ---------- 겉모양 B안 '밝고 또렷한'(작가님 2026-12-01). 위 규칙을 덮어쓴다 ----------
+   서체는 홈페이지가 올려 둔 Noto Sans KR(위 fonts.css)을 쓴다 */
+body{font-family:'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif; letter-spacing:-.01em; font-size:15px}
+.sidebar{background:#f4f4f5; border-right:1px solid var(--line)}
+.sidebar button{padding:7px 10px; font-size:.86rem; color:#3f3f46; border-radius:6px}
+.sidebar button.on{background:#fff; color:var(--ink); font-weight:600; box-shadow:0 0 0 1px var(--line)}
+.sidebar button:hover:not(.on){background:#e9e9ec}
+.sidebar-brand:hover{background:#e9e9ec}
+header{background:rgba(255,255,255,.92); backdrop-filter:blur(6px)}
+header h1{font-weight:700; font-size:1rem}
+.btn{padding:6px 12px; border-radius:6px; font-size:.85rem; font-weight:500}
+.btn:hover{background:#f4f4f5}
+.btn.primary:hover{background:#27272a}
+.view-toggle{background:#f4f4f5; padding:3px; border-radius:8px; width:max-content; max-width:100%; flex-wrap:wrap}
+.view-toggle button{border:none; background:none; padding:4px 12px; border-radius:6px; font-size:.83rem; color:#52525b}
+.view-toggle button.on{background:#fff; color:var(--ink); font-weight:600; box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.view-toggle button:disabled{opacity:.45}
+.home-card, .stat, .card, .wp-box{box-shadow:none; border-radius:8px}
+.home-card:hover, .card:hover{border-color:#a1a1aa; transform:none}
+.stat.on{outline:none; border-color:var(--ink); box-shadow:inset 0 0 0 1px var(--ink)}
+.badge{border-radius:4px; font-weight:600; padding:2px 7px}
+.badge.avail{background:#dcfce7; color:#166534} .badge.sold{background:#fee2e2; color:#991b1b}
+.badge.nfs{background:#fef3c7; color:#854d0e} .badge.planned{background:#ede9fe; color:#5b21b6}
+table{box-shadow:none; border:1px solid var(--line); border-radius:8px}
+th{background:#fafafa; color:#71717a; font-weight:600; font-size:.8rem}
+.tablewrap{border-radius:8px}
+dialog{border-radius:10px}
+.fgroup{border-radius:8px}
+.fs-sum>div{border-radius:8px}
+form input, form textarea, form select, .exform input, .exform textarea, .exform select{background:#fff; border-radius:6px}
+form input:focus, form textarea:focus, form select:focus, .exform input:focus, .exform textarea:focus, .exform select:focus,
+.toolbar input[type=search]:focus, .toolbar select:focus{outline:none; border-color:var(--accent2); box-shadow:0 0 0 3px rgba(37,99,235,.15)}
 </style>
 </head>
 <body>
@@ -754,16 +787,16 @@ form select.pick, .exform select.pick{margin-bottom:4px; color:var(--sub)}
   <div style="margin-left:auto; display:flex; align-items:center; gap:10px">
     <button type="button" id="connWarn" hidden>⚠ 연결 실패 · 다시 시도</button>
     <span id="publishStatus" class="hint"></span>
-    <button class="btn" id="btnPreview" title="저장한 내용이 홈페이지에서 어떻게 보이는지 반영 전에 확인">👁 미리보기</button>
-    <button class="btn primary" id="btnPublish">🚀 홈페이지에 반영</button>
+    <button class="btn" id="btnPreview" title="저장한 내용이 홈페이지에서 어떻게 보이는지 반영 전에 확인">미리보기</button>
+    <button class="btn primary" id="btnPublish">홈페이지에 반영</button>
   </div>
 </header>
 
 <div class="toolbar" id="worksToolbar">
   <input type="search" id="q" placeholder="작품명·소장자·재료·비고 검색…">
-  <button class="btn" id="btnFilters" aria-expanded="false">⚙ 필터·정렬</button>
+  <button class="btn" id="btnFilters" aria-expanded="false">필터·정렬</button>
   <button class="btn" id="btnReload" title="새로고침">↻</button>
-  <button class="btn" id="btnRoomBg" title="공간 연출(View in a room)에 쓸 배경을 올리고 기준을 정해요">🖼 배경 관리</button>
+  <button class="btn" id="btnRoomBg" title="공간 연출(View in a room)에 쓸 배경을 올리고 기준을 정해요">배경 관리</button>
   <button class="btn" id="btnRoomBulk" title="공간 연출이 없는 작품에 배경 2장씩 자동으로 만들어요">공간 연출 일괄 적용</button>
   <button class="btn primary" id="btnAdd">＋ 작품 등록</button>
 </div>
@@ -793,7 +826,7 @@ form select.pick, .exform select.pick{margin-bottom:4px; color:var(--sub)}
       <img src="assets/haedal-icon.png" alt="">
       <div>
         <h2>신해달 어드민</h2>
-        <p class="hint">여기서 작품·전시·보도자료를 관리하고, 다 되면 위의 <b>🚀 홈페이지에 반영</b>을 누르면 됩니다.</p>
+        <p class="hint">여기서 작품·전시·보도자료를 관리하고, 다 되면 위의 <b>홈페이지에 반영</b>을 누르면 됩니다.</p>
       </div>
     </div>
     <div id="homeAlert"></div>
@@ -850,7 +883,7 @@ form select.pick, .exform select.pick{margin-bottom:4px; color:var(--sub)}
   <section id="vHomeVideos" hidden>
     <div class="toolbar" style="padding:0 0 12px">
       <button class="btn" id="btnHvReload" title="새로고침">↻</button>
-      <button class="btn" id="btnHvPreview" title="저장한 내용으로 홈 첫 화면을 PC·태블릿·모바일로 보기">👁 미리보기</button>
+      <button class="btn" id="btnHvPreview" title="저장한 내용으로 홈 첫 화면을 PC·태블릿·모바일로 보기">미리보기</button>
       <button class="btn primary" id="btnHvAdd">＋ 장 추가</button>
     </div>
     <p class="hint" style="margin:0 0 8px">홈페이지 첫 화면에 한 장씩 번갈아 보여 줍니다. <b>작품 한 점</b>, <b>올린 이미지</b>, <b>영상</b> 중에서 고릅니다.
@@ -949,10 +982,10 @@ form select.pick, .exform select.pick{margin-bottom:4px; color:var(--sub)}
 
   <section id="vActivity" hidden>
     <div class="settings-box">
-      <h3>🗑 휴지통 — 지운 것 되살리기</h3>
+      <h3>휴지통 — 지운 것 되살리기</h3>
       <p class="hint" style="margin:0 0 10px">작품·전시·기사·홈 히어로 장은 지워도 바로 사라지지 않고 여기 남습니다.
       되살리면 원래 자리로 그대로 돌아갑니다.</p>
-      <div class="logbar"><button class="btn" id="btnTrashReload">↻ 새로고침</button></div>
+      <div class="logbar"><button class="btn" id="btnTrashReload">새로고침</button></div>
       <div id="trashBox"><span class="hint">불러오는 중…</span></div>
 
       <hr style="border:none;border-top:1px solid var(--line);margin:16px 0">
@@ -968,7 +1001,7 @@ form select.pick, .exform select.pick{margin-bottom:4px; color:var(--sub)}
           <option value="home_videos">홈 히어로</option>
           <option value="workspage">Works 구성</option>
         </select>
-        <button class="btn" id="btnLogReload">↻ 새로고침</button>
+        <button class="btn" id="btnLogReload">새로고침</button>
       </div>
       <div id="logBox"><span class="hint">불러오는 중…</span></div>
     </div>
@@ -978,23 +1011,23 @@ form select.pick, .exform select.pick{margin-bottom:4px; color:var(--sub)}
     <div class="toolbar" style="padding:0 0 10px; gap:8px; flex-wrap:wrap; align-items:center">
       <select id="simEx" style="max-width:340px" title="참가한 전시"><option value="">전시 고르기…</option></select>
       <button class="btn" id="simExLoad" title="고른 전시의 출품작을 불러와요. 저장해 둔 배치가 있으면 그 배치로 열려요">전시 불러오기</button>
-      <button class="btn primary" id="simExSave" title="시뮬레이터에 지금 열린 배치를 고른 전시의 기록으로 저장해요">💾 이 전시 배치 저장</button>
+      <button class="btn primary" id="simExSave" title="시뮬레이터에 지금 열린 배치를 고른 전시의 기록으로 저장해요">이 전시 배치 저장</button>
       <span style="width:1px;height:22px;background:var(--line)"></span>
       <button class="btn" id="simPickBtn">＋ 작품 불러오기</button>
       <label class="hint" style="display:flex;gap:4px;align-items:center" title="시뮬레이터 「내보내기」의 벽 이미지(PNG)에 작품마다 붙는 검은 동그라미 번호"><input type="checkbox" id="simNums" style="width:auto"> 내보내기 그림에 번호</label>
       <button class="btn" id="simOldBtn" hidden title="예전 해달 시뮬레이터(이 브라우저)에 저장된 전시를 새 시뮬레이터로 옮겨요">예전 전시 옮기기</button>
-      <span class="hint" id="simExNote">전시를 고르고 「전시 불러오기」를 누르면 출품작이 실제 크기로 걸려요. 꾸민 뒤 「💾 이 전시 배치 저장」을 누르면 그 전시의 기록으로 남아요(다른 컴퓨터에서도 열림).</span>
+      <span class="hint" id="simExNote">전시를 고르고 「전시 불러오기」를 누르면 출품작이 실제 크기로 걸려요. 꾸민 뒤 「이 전시 배치 저장」을 누르면 그 전시의 기록으로 남아요(다른 컴퓨터에서도 열림).</span>
     </div>
     <iframe id="simFrame" title="전시 시뮬레이터" style="display:block; width:100%; height:calc(100vh - 150px); min-height:560px; border:1px solid var(--line); border-radius:12px; background:#fff"></iframe>
   </section>
 
   <section id="vSettings" hidden>
     <div class="settings-box">
-      <h3>🚀 홈페이지에 반영</h3>
-      <p>작품·전시·기사를 다 입력하셨으면, 화면 상단의 <b>🚀 홈페이지에 반영</b> 버튼을 눌러주세요 (어느 화면에 있든 항상 보입니다). 홈페이지가 최신 내용으로 다시 만들어집니다 (보통 1~2분 소요).</p>
+      <h3>홈페이지에 반영</h3>
+      <p>작품·전시·기사를 다 입력하셨으면, 화면 상단의 <b>홈페이지에 반영</b> 버튼을 눌러주세요 (어느 화면에 있든 항상 보입니다). 홈페이지가 최신 내용으로 다시 만들어집니다 (보통 1~2분 소요).</p>
       <p style="color:var(--sold)"><b>⚠️ 이 버튼을 안 눌러도, 매일 자정에 자동으로 한 번씩 반영됩니다.</b> "공개"로 체크해둔 작품·영상은 버튼을 누르지 않았더라도 늦어도 다음날 자동으로 홈페이지에 나갑니다. 아직 준비 안 된 것은 반드시 "공개" 체크를 꺼두세요.</p>
       <hr style="border:none;border-top:1px solid var(--line);margin:16px 0">
-      <h3>⚙️ 계정</h3>
+      <h3>계정</h3>
       <p>이제 공유 비밀번호 대신 <b>내 계정으로 로그인</b>합니다.
       로그인하지 않으면 데이터를 한 줄도 읽을 수 없습니다.</p>
       <p style="margin:10px 0"><b id="setWho">확인 중…</b></p>
@@ -1049,7 +1082,7 @@ form select.pick, .exform select.pick{margin-bottom:4px; color:var(--sub)}
 </div>
 
 <dialog id="dlgDetail">
-  <div class="dlghead"><h2 id="dNo"></h2><button class="btn" id="btnDetailPreview" title="홈페이지 작품 상세 화면으로 미리보기">👁 미리보기</button><button class="btn" id="btnDel" style="color:var(--sold)">🗑 삭제</button><button class="btn" id="btnEdit">✏️ 수정</button><button class="btn" id="btnCloseDetail">✕</button></div>
+  <div class="dlghead"><h2 id="dNo"></h2><button class="btn" id="btnDetailPreview" title="홈페이지 작품 상세 화면으로 미리보기">미리보기</button><button class="btn" id="btnDel" style="color:var(--sold)">삭제</button><button class="btn" id="btnEdit">✏️ 수정</button><button class="btn" id="btnCloseDetail">✕</button></div>
   <div class="dlgbody" id="dBody"></div>
 </dialog>
 
@@ -1060,9 +1093,9 @@ form select.pick, .exform select.pick{margin-bottom:4px; color:var(--sub)}
     <span class="pvx-badge">미리보기 — 아직 반영 전</span>
     <span class="pvx-sub" id="pvxSub">저장한 내용 기준</span>
     <span class="pvx-spacer"></span>
-    <button type="button" class="pvx-btn" id="pvxReload" title="방금 저장한 내용까지 다시 불러오기">↻ 다시 불러오기</button>
-    <button type="button" class="pvx-btn primary" id="pvxPublish">🚀 반영하기</button>
-    <button type="button" class="pvx-btn" id="pvxClose">✕ 닫기</button>
+    <button type="button" class="pvx-btn" id="pvxReload" title="방금 저장한 내용까지 다시 불러오기">다시 불러오기</button>
+    <button type="button" class="pvx-btn primary" id="pvxPublish">반영하기</button>
+    <button type="button" class="pvx-btn" id="pvxClose">닫기</button>
   </div>
   <div class="pvx-top" style="padding-top:8px;padding-bottom:8px">
     <div class="pvx-seg" id="pvxPages" role="group" aria-label="페이지">
@@ -1097,9 +1130,9 @@ form select.pick, .exform select.pick{margin-bottom:4px; color:var(--sub)}
     <div class="pubchg" id="pubChg"><span class="hint">바뀔 내용을 확인하는 중…</span></div>
   </div>
   <div class="formfoot">
-    <button type="button" class="btn" id="btnPubPreview">👁 미리보기로 보기</button>
+    <button type="button" class="btn" id="btnPubPreview">미리보기로 보기</button>
     <button type="button" class="btn" id="btnPubCancel">취소</button>
-    <button type="button" class="btn primary" id="btnPubGo">🚀 반영하기</button>
+    <button type="button" class="btn primary" id="btnPubGo">반영하기</button>
   </div>
 </dialog>
 
@@ -1135,7 +1168,7 @@ form select.pick, .exform select.pick{margin-bottom:4px; color:var(--sub)}
   <div class="formfoot"><span id="spCount" class="hint" style="margin-right:auto"></span><button type="button" class="btn" id="spCancel">취소</button><button type="button" class="btn primary" id="spGo">불러오기</button></div>
 </dialog>
 <dialog id="dlgRoomBg" aria-label="공간 연출 배경 관리">
-  <div class="dlghead"><h2>🖼 공간 연출 배경 관리</h2><button class="btn" id="rbClose">✕</button></div>
+  <div class="dlghead"><h2>공간 연출 배경 관리</h2><button class="btn" id="rbClose">✕</button></div>
   <div class="dlgbody" id="rbBody"></div>
 </dialog>
 <dialog id="dlgPressEdit">
@@ -1143,7 +1176,7 @@ form select.pick, .exform select.pick{margin-bottom:4px; color:var(--sub)}
   <form id="pressEditForm" method="dialog">
     <div class="dlgbody" id="peBody"></div>
     <div class="formfoot">
-      <button type="button" class="btn" id="btnDeletePress" style="color:var(--sold);margin-right:auto">🗑 삭제</button>
+      <button type="button" class="btn" id="btnDeletePress" style="color:var(--sold);margin-right:auto">삭제</button>
       <button type="button" class="btn" id="btnCancelPressEdit">취소</button>
       <button type="submit" class="btn primary">저장</button>
     </div>
@@ -1155,7 +1188,7 @@ form select.pick, .exform select.pick{margin-bottom:4px; color:var(--sub)}
   <form id="hvEditForm" method="dialog">
     <div class="dlgbody" id="hvBody"></div>
     <div class="formfoot">
-      <button type="button" class="btn" id="btnDeleteHv" style="color:var(--sold);margin-right:auto">🗑 삭제</button>
+      <button type="button" class="btn" id="btnDeleteHv" style="color:var(--sold);margin-right:auto">삭제</button>
       <button type="button" class="btn" id="btnCancelHvEdit">취소</button>
       <button type="submit" class="btn primary">저장</button>
     </div>
@@ -2373,7 +2406,7 @@ function openEdit(r,neu){
     // 홈페이지 공개(works.publish_web). 예전엔 이 칸이 없어 새로 등록한 작품이 DB 기본값(비공개)으로 저장되고
     // Works 운영·홈페이지에 안 나왔다(2026-10-25). 새 작품은 켠 채로 시작한다
     F('홈페이지 공개',`<label style="display:flex;align-items:center;gap:8px;font-weight:400"><input type="checkbox" name="publish_web"${(neu||r.publish_web)?' checked':''}> 홈페이지 Works 에 이 작품을 보여 줍니다</label>`,
-      '끄면 어드민에만 남고 홈페이지·Works 운영에는 나오지 않습니다. 바꾼 내용은 <b>🚀 홈페이지에 반영</b>을 눌러야 나갑니다.')
+      '끄면 어드민에만 남고 홈페이지·Works 운영에는 나오지 않습니다. 바꾼 내용은 <b>홈페이지에 반영</b>을 눌러야 나갑니다.')
     , true)+
     G('판매 정보', hasSale?'':'아직 비어 있음',
     F(LABELS.price,`<input name="price" class="comma" inputmode="numeric" value="${esc(fmtComma(r.price))}">`)+
@@ -2425,7 +2458,7 @@ function openEdit(r,neu){
     F('공간 연출',
       `<div id="roomManager" class="media-manager"><div class="hint">불러오는 중…</div></div>`,
       '홈페이지 작품 팝업 사진 줄에 「공간 연출 — 실제 크기 비율로 합성한 이미지예요」 설명과 함께 나옵니다. 처음엔 크기에 맞는 배경 2장(고급 1 + 아파트 1)을 자동으로 골라요.'+
-       MORE('언제 다시 만들어지나요', '작품 사진·크기·배경 기준·위치가 바뀌면 작품을 <b>저장</b>할 때 다시 만들어요. 배경은 「작품 관리」 위 <b>🖼 배경 관리</b>에서 올리고 기준을 정합니다.'))+
+       MORE('언제 다시 만들어지나요', '작품 사진·크기·배경 기준·위치가 바뀌면 작품을 <b>저장</b>할 때 다시 만들어요. 배경은 「작품 관리」 위 <b>배경 관리</b>에서 올리고 기준을 정합니다.'))+
     F('영상 · 인스타그램 링크',
       `<div id="mediaLinkManager" class="media-manager"></div>
        <button type="button" id="addMediaLink" class="btn-add-row">+ 영상/링크 추가</button>`,
@@ -2668,7 +2701,7 @@ function roomRenderPanel(){
   const box=$('#roomManager'); if(!box||!ROOM.ready) return;
   const f=roomForm(), sz=roomSize(f.size), ready=ROOM.bgs.filter(b=>b.is_active!==false&&roomCalibrated(b));
   let note='';
-  if(!ready.length) note='배경이 아직 없어요. 위 「작품 관리」의 <b>🖼 배경 관리</b>에서 배경을 올리고 기준을 정해 주세요.';
+  if(!ready.length) note='배경이 아직 없어요. 위 「작품 관리」의 <b>배경 관리</b>에서 배경을 올리고 기준을 정해 주세요.';
   else if(!sz) note='크기(cm)를 「45 × 45」처럼 넣으면 실제 크기로 걸어요.';
   else if(!roomFlat(sz)) note='입체 작품(두께 '+sz.d+' cm)이라 공간 연출을 만들지 않아요.';
   else if(!f.image) note='대표 이미지를 올리면 만들어요.';
@@ -2689,7 +2722,7 @@ function roomRenderPanel(){
   box.innerHTML=(note?`<div class="hint">${note}</div>`:'')+
     (ROOM.rows.length?`<div class="rv-grid">${cards}</div>`:(note?'':'<div class="hint">고른 배경이 없어요. 아래에서 고르거나 「두 장 다시 랜덤」을 누르세요.</div>'))+
     (ready.length&&sz&&roomFlat(sz)?`<div class="rv-more"><b>다른 배경도 적용해 보기</b> <span class="hint">— 누르면 한 장 더해져요(처음엔 올리지 않음). 마음에 들면 「홈페이지에 올리기」를 켜세요</span><div class="rv-thumbs">${thumbs}</div>
-      <div class="rv-foot"><button type="button" class="btn" id="rvRandom">🎲 두 장 다시 랜덤</button><span class="hint" style="margin-left:auto">작품을 저장할 때 이미지도 함께 만들어 저장해요</span></div></div>`:'');
+      <div class="rv-foot"><button type="button" class="btn" id="rvRandom">두 장 다시 랜덤</button><span class="hint" style="margin-left:auto">작품을 저장할 때 이미지도 함께 만들어 저장해요</span></div></div>`:'');
   box.querySelectorAll('.rv-th img').forEach(im=>signedUrlFor(im.dataset.ref).then(u=>{ if(u) im.src=u; }));
   box.querySelectorAll('.rv-pub').forEach(el=>el.onchange=()=>{ ROOM.rows[+el.dataset.i].is_public=el.checked; el.closest('.rv-card').classList.toggle('off', !el.checked); });
   box.querySelectorAll('.rv-bg').forEach(el=>el.onchange=()=>{ const r=ROOM.rows[+el.dataset.i]; r.bg=el.value; r.dx=r.dy=0; roomRenderPanel(); });
@@ -2747,7 +2780,7 @@ async function roomSave(workId, f){
 /* 「공간 연출 일괄 적용」: 공간 연출이 하나도 없는 작품마다 배경 2장을 자동으로 골라 만든다 */
 async function roomBulk(){
   if(!await roomInit(true)){ alert('먼저 Supabase 에서 supabase/schema/room_views_2026-11.sql 을 실행해 주세요.'); return; }
-  if(!ROOM.bgs.some(b=>b.is_active!==false&&roomCalibrated(b))){ alert('기준을 정한 배경이 없어요. 「🖼 배경 관리」에서 먼저 배경을 올려 주세요.'); return; }
+  if(!ROOM.bgs.some(b=>b.is_active!==false&&roomCalibrated(b))){ alert('기준을 정한 배경이 없어요. 「배경 관리」에서 먼저 배경을 올려 주세요.'); return; }
   const have=await sb.from('work_photos').select('work_id').not('room_bg', 'is', null); if(have.error){ toast('불러오기 실패: '+have.error.message); return; }
   const done=new Set((have.data||[]).map(r=>r.work_id));
   const todo=rows.filter(r=>r._id && !done.has(r._id) && r.image && roomFlat(roomSize(r.size)) && roomPick(roomSize(r.size), 1).length);
@@ -2763,7 +2796,7 @@ async function roomBulk(){
   toast('✅ 공간 연출 '+ok+'점 완료'+(fail?' · 실패 '+fail+'점(콘솔 참고)':'')+' — 홈페이지에는 「홈페이지에 반영」 뒤에 나와요');
 }
 
-/* 「🖼 배경 관리」 창: 배경 올리기 + 기준 정하기(① 가구 폭 ② 기준선 ③ 벽 범위) */
+/* 「배경 관리」 창: 배경 올리기 + 기준 정하기(① 가구 폭 ② 기준선 ③ 벽 범위) */
 async function roomBgOpen(){
   const dlg=$('#dlgRoomBg');
   if(!await roomInit(true)){ $('#rbBody').innerHTML='<p class="hint" style="padding:8px 0">아직 쓸 수 없어요 — Supabase SQL Editor 에서 <b>supabase/schema/room_views_2026-11.sql</b> 을 한 번 실행한 뒤 다시 열어 주세요.</p>'; dlg.showModal(); return; }
@@ -3575,7 +3608,7 @@ function exFormHtml(r,isNew){
       : '참가비 설정을 불러오지 못해 잠가 두었습니다. ↻ 새로고침 후 다시 열어 주세요')}
   ${F('공개 메모',`<input name="note_public" value="${esc(r.note_public||'')}">`,'홈페이지에 노출될 수 있는 한 줄 메모 (선택)')}
   <div class="formfoot" style="padding:12px 0 0">
-    ${isNew?'':`<button type="button" class="btn" id="btnExDelete" style="color:var(--sold);margin-right:auto">🗑 삭제</button>`}
+    ${isNew?'':`<button type="button" class="btn" id="btnExDelete" style="color:var(--sold);margin-right:auto">삭제</button>`}
     <button type="button" class="btn" id="btnExBack">← 목록</button>
     <button type="button" class="btn primary" id="btnExSave">${isNew?'등록':'저장'}</button>
   </div></div>`;
@@ -3625,7 +3658,7 @@ async function renderCvComp(){
   box.innerHTML=`<div style="margin-top:32px;padding-top:20px;border-top:1px solid var(--line)">
     <h3 style="margin:0 0 4px">CV · 공모전 선정 <small class="hint">COMPETITIONS</small></h3>
     <p class="hint" style="margin:0 0 10px">홈페이지 CV 의 <b>COMPETITIONS</b> 구역에 적은 차례 그대로 나옵니다. 비우면 그 구역이 빠집니다.
-      저장한 뒤 <b>🚀 홈페이지에 반영</b>을 눌러야 나갑니다.</p>
+      저장한 뒤 <b>홈페이지에 반영</b>을 눌러야 나갑니다.</p>
     ${CV_COMP.length?`<table style="width:100%;border-collapse:collapse"><thead><tr><th>날짜</th><th>한글</th><th>영문</th><th></th></tr></thead><tbody>${CV_COMP.map(row).join('')}</tbody></table>`:'<p class="hint">아직 없습니다.</p>'}
     <div style="display:flex;gap:8px;margin-top:10px">
       <button class="btn" id="ccAdd">＋ 줄 추가</button>
@@ -3643,7 +3676,7 @@ async function renderCvComp(){
     try{
       const q=await sb.from('site_settings').upsert({key:'cv_competitions', value, updated_at:new Date().toISOString()},{onConflict:'key'});
       if(q.error) throw q.error;
-      CV_COMP=value; CV_COMP_DIRTY=false; toast('CV 공모전 목록을 저장했습니다 — 🚀 홈페이지에 반영을 눌러야 나갑니다'); renderCvComp();
+      CV_COMP=value; CV_COMP_DIRTY=false; toast('CV 공모전 목록을 저장했습니다 — 홈페이지에 반영을 눌러야 나갑니다'); renderCvComp();
     }catch(e){ toast('저장 실패: '+(e.message||e)); btn.disabled=false; btn.textContent='저장'; }
   };
 }
@@ -3652,7 +3685,7 @@ async function deleteExhibition(r){
   if(!confirm(`전시 "${r.title}"을(를) 삭제할까요?\n목록에서 숨겨지며, 필요하면 되살릴 수 있습니다.`))return;
   try{
     await softDeleteExhibition(r);
-    toast('🗑 전시가 삭제되었습니다'); exLoaded=false; await load(); renderExList();
+    toast('전시가 삭제되었습니다'); exLoaded=false; await load(); renderExList();
   }catch(e){toast('삭제 오류: '+(e.message||e))}
 }
 function initExPicker(){
@@ -3939,7 +3972,7 @@ $('#btnDeletePress').onclick=async()=>{
   if(!confirm(`'${pressCurrent.title}' 기사를 삭제할까요?\n목록에서 숨겨지며, 필요하면 되살릴 수 있습니다.`))return;
   try{
     await softDeletePress(pressCurrent);
-    toast('🗑 기사가 삭제되었습니다');
+    toast('기사가 삭제되었습니다');
     dlgPressEdit.close();await loadPress();
   }catch(err){toast('삭제 오류: '+(err.message||err))}
 };
@@ -4160,8 +4193,8 @@ async function hvSaveLead(exId, startDate){
   if(q.error){ toast('저장 실패: '+(q.error.message||q.error)); return; }
   if(!q.data || !q.data.length){ toast('이 전시가 다른 곳에서 수정됐습니다 — ↻ 새로고침 후 다시 해 주세요'); return; }
   r.home_lead_days=String(days); r._version=q.data[0].version;
-  toast(days? `✅ ${hvKorDay(startDate)}부터 홈에 예고합니다 — 🚀 반영을 눌러야 홈페이지에 나갑니다`
-            : '✅ 이 전시는 홈에 예고하지 않습니다 — 🚀 반영을 눌러야 홈페이지에 나갑니다');
+  toast(days? `✅ ${hvKorDay(startDate)}부터 홈에 예고합니다 — 반영을 눌러야 홈페이지에 나갑니다`
+            : '✅ 이 전시는 홈에 예고하지 않습니다 — 반영을 눌러야 홈페이지에 나갑니다');
   renderHomeSchedule(); renderHomeRecent(); renderHomeOrder();
 }
 function renderHomeSchedule(){
@@ -4543,7 +4576,7 @@ async function hoSave(b){
   try{ await M.save(st); }
   catch(e){ toast(e&&e.plain?e.message:'저장 실패: '+((e&&e.message)||e)); hoFoot(b); return; }
   delete HO_DRAFT[M.key];
-  toast('✅ 작품 순서를 저장했습니다 — 🚀 반영을 눌러야 홈페이지에 나갑니다');
+  toast('✅ 작품 순서를 저장했습니다 — 반영을 눌러야 홈페이지에 나갑니다');
   hoFoot(b);
   if(M.key==='recent') renderHomeSchedule();   // 범례(고른 작품 · 최근 작품 몇 점)
 }
@@ -4678,7 +4711,7 @@ function openHvEdit(r,neu){
       '</label>', '데이터가 부담될 때 체크하세요. 태블릿·PC에서는 그대로 영상이 나옵니다')+'</div>'+
     F('공개', '<label style="display:flex;align-items:center;gap:8px;font-weight:400">'+
       '<input type="checkbox" name="is_public"'+(r.is_public?' checked':'')+'> 홈페이지에 공개'+
-      '</label>', '<b>체크해야 홈페이지에 나옵니다.</b> 최대 '+HERO_MAX+'장(기본 이미지 포함) · 영상 '+HERO_MAX_VIDEO+'개. 저장한 뒤 위의 <b>👁 미리보기</b>로 PC·태블릿·모바일을 확인하세요');
+      '</label>', '<b>체크해야 홈페이지에 나옵니다.</b> 최대 '+HERO_MAX+'장(기본 이미지 포함) · 영상 '+HERO_MAX_VIDEO+'개. 저장한 뒤 위의 <b>미리보기</b>로 PC·태블릿·모바일을 확인하세요');
   function sync(){
     var k=(document.querySelector('#hvBody [name=kind]:checked')||{}).value||'video';
     document.querySelectorAll('#hvBody [data-for]').forEach(function(el){ el.hidden=el.dataset.for.split(' ').indexOf(k)<0; });
@@ -4745,7 +4778,7 @@ $('#hvEditForm').onsubmit=async e=>{
   rec.mobile_image_fallback=!!document.querySelector('#hvBody [name="mobile_image_fallback"]')?.checked;
   try{
     await saveHomeVideoToDb(rec, hvIsNew, hvCurrent);
-    toast(hvIsNew?'장을 추가했습니다 — 👁 미리보기로 확인하고 🚀 반영하세요':'저장되었습니다');
+    toast(hvIsNew?'장을 추가했습니다 — 미리보기로 확인하고 반영하세요':'저장되었습니다');
     dlgHvEdit.close();await loadHomeVideos();
   }catch(err){toast('오류: '+(err.message||err))}
 };
@@ -4754,7 +4787,7 @@ $('#btnDeleteHv').onclick=async()=>{
   if(!confirm('\''+(hvCurrent.name||hvWorkLabel(hvCurrent.work_id)||'이름 없는 장')+'\' 장을 삭제할까요?\n목록에서 숨겨지며, 필요하면 되살릴 수 있습니다.'))return;
   try{
     await softDeleteHomeVideo(hvCurrent);
-    toast('🗑 장을 삭제했습니다');
+    toast('장을 삭제했습니다');
     dlgHvEdit.close();await loadHomeVideos();
   }catch(err){toast('삭제 오류: '+(err.message||err))}
 };
@@ -6631,7 +6664,7 @@ $('#simExLoad').onclick=async()=>{
     await simLoad(data); SIM.cur={ id:ex.id, title:ex.title_ko };
     $('#simExNote').textContent=from==='saved'
       ?'「'+(ex.title_ko||'')+'」 저장된 배치('+new Date(SIM.saved[ex.id]).toLocaleString('ko-KR')+')를 열었어요. 고친 뒤 다시 저장하면 덮어써요.'
-      :'「'+(ex.title_ko||'')+'」 출품작 '+data.state.artworks.length+'점을 벽 1에 걸었어요. 배치를 꾸민 뒤 「💾 이 전시 배치 저장」을 누르세요.';
+      :'「'+(ex.title_ko||'')+'」 출품작 '+data.state.artworks.length+'점을 벽 1에 걸었어요. 배치를 꾸민 뒤 「이 전시 배치 저장」을 누르세요.';
   }catch(e){ toast('전시 불러오기 실패: '+(e.message||e)); }
   finally{ btn.disabled=false; btn.textContent='전시 불러오기'; }
 };
@@ -6680,7 +6713,7 @@ $('#simExSave').onclick=async()=>{
     SIM.saved[ex.id]=now; SIM.cur={ id:ex.id, title:ex.title_ko }; await simExInit();
     toast('✅ 「'+(ex.title_ko||'')+'」 배치를 저장했어요 · 벽 '+(st.walls||[]).length+'개 · 작품 '+(st.artworks||[]).filter(a=>a.wallId).length+'점');
   }catch(e){ toast('저장 실패: '+(e.message||e)); }
-  finally{ btn.disabled=false; btn.textContent='💾 이 전시 배치 저장'; }
+  finally{ btn.disabled=false; btn.textContent='이 전시 배치 저장'; }
 };
 /* 예전 해달 시뮬레이터(simulator.html)에 남은 전시: IndexedDB 'hadal-exhibit' kv 'project' = {S,U}, images = {id: data URL} */
 async function simOldRead(){
@@ -6837,7 +6870,7 @@ function renderWorksPage(){
 function drawWorksPage(){
   const box=$('#wpBody'); if(!box) return;
   const intro=`<p class="hint wp-intro">홈페이지 <b>Works</b> 페이지는 위에서부터 <b>Selected works → All works</b> 순서로 보입니다.
-    여기서 저장한 내용은 위의 <b>🚀 홈페이지에 반영</b>을 눌러야 나갑니다. 안 누르면 자정에 저절로 나갑니다.</p>`;
+    여기서 저장한 내용은 위의 <b>홈페이지에 반영</b>을 눌러야 나갑니다. 안 누르면 자정에 저절로 나갑니다.</p>`;
   if(WP_READY===false||!WORKS_HAS_ORDER){
     box.innerHTML=`<div class="wp">${intro}<div class="wp-need"><b>먼저 한 번만 준비가 필요합니다.</b><br>
       Supabase 콘솔 → SQL Editor에 <b>supabase/schema/works_page_2026-09.sql</b>을 통째로 붙여넣고 Run 하세요.
@@ -7009,7 +7042,7 @@ function bindWorksPage(){
     selSave.disabled=true;
     const q=await sb.from('site_settings').upsert({key:'works_selected', value:WP_SEL, updated_at:new Date().toISOString()},{onConflict:'key'});
     if(q.error){ toast('저장 실패: '+q.error.message); selSave.disabled=false; return; }
-    WORKS_SELECTED=WP_SEL.slice(); WP_SEL_DIRTY=false; toast('✅ Selected works를 저장했습니다 — 🚀 반영을 누르면 홈페이지에 나갑니다'); drawWorksPage();
+    WORKS_SELECTED=WP_SEL.slice(); WP_SEL_DIRTY=false; toast('✅ Selected works를 저장했습니다 — 반영을 누르면 홈페이지에 나갑니다'); drawWorksPage();
   };
 
   box.querySelectorAll('input[data-ser]').forEach(inp=>{
@@ -7106,7 +7139,7 @@ function bindWorksPage(){
     await load();
     WP_ORDER_DRAFT={};
     if(failed.length) toast('⚠ '+failed.length+'점은 저장하지 못했습니다(다른 곳에서 먼저 바뀜): '+failed.join(', ')+' — 다시 입력해 주세요');
-    else toast('✅ 순서를 저장했습니다('+jobs.length+'점) — 🚀 반영을 누르면 홈페이지에 나갑니다');
+    else toast('✅ 순서를 저장했습니다('+jobs.length+'점) — 반영을 누르면 홈페이지에 나갑니다');
     if(section==='workspage') drawWorksPage();
   };
 }
@@ -7205,7 +7238,7 @@ $('#btnDel').onclick=async()=>{
   if(!confirm(`'${t}' 작품을 삭제할까요?\n목록에서 숨겨지며, 필요하면 되살릴 수 있습니다.`))return;
   try{
     await softDeleteWork(current);
-    toast('🗑 작품이 삭제되었습니다');
+    toast('작품이 삭제되었습니다');
     dlgDetail.close();await load();
   }catch(err){toast('삭제 오류: '+(err.message||err))}
 };

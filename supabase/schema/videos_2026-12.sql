@@ -43,6 +43,9 @@ create index if not exists site_videos_exhibition_idx on site_videos (exhibition
 -- ---------- 3) 권한 ----------
 alter table site_videos enable row level security;
 grant select, insert, update, delete on site_videos to authenticated;
+-- 발행(GitHub Actions의 publish_sb.py)은 service_role 키로 읽는다. RLS는 건너뛰지만 표 권한은 따로 필요하다
+-- (2026-12-03 이 줄이 빠져 「홈페이지에 반영」이 403으로 멈췄다)
+grant select on site_videos to service_role;
 drop policy if exists "authenticated full access on site_videos" on site_videos;
 create policy "authenticated full access on site_videos"
   on site_videos for all to authenticated using (true) with check (true);

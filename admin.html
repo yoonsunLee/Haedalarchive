@@ -862,7 +862,7 @@ form input:focus, form textarea:focus, form select:focus, .exform input:focus, .
   <section id="vWorks" hidden>
     <div class="view-toggle">
       <button data-view="gallery" class="on">▦ 갤러리</button>
-      <button type="button" id="btnSize" title="작품 크기 전환">▦ 작게보기</button>
+      <button type="button" id="btnSize" title="작품 크기 전환">▤ 크게보기</button>
       <button data-view="table">≡ 표</button>
     </div>
     <div class="stats" id="stats"></div>
@@ -1216,7 +1216,7 @@ form input:focus, form textarea:focus, form select:focus, .exform input:focus, .
 const KEYS=['no','image','title','caption','material','size','year','price','sold','discount','actual_price','payment','sale_date','delivery_date','channel','owner','exhibitions','note','qty','sold_qty'];
 const LABELS={no:'Artwork No.',image:'이미지',title:'작품명',caption:'캡션',material:'재료',size:'크기 (cm)',year:'연도',price:'판매가격',sold:'판매여부',discount:'할인률',actual_price:'실거래가',payment:'결제방식',sale_date:'판매일자',delivery_date:'작품인도일',channel:'판매경로',owner:'소장자',exhibitions:'전시 이력 (자동)',note:'비고',qty:'수량',sold_qty:'판매개수'};
 
-let rows=[], lastList=[], view='gallery', section='home', current=null, isNew=false, statFilter='', revealRevenue=false, smallGrid=false;
+let rows=[], lastList=[], view='gallery', section='home', current=null, isNew=false, statFilter='', revealRevenue=false, smallGrid=true;  // 작품 관리는 작게보기가 기본(작가님 2026-12-03)
 let PHOTO_ROWS=[], MEDIA_ROWS=[], PH_MAIN={image_file:'',_preview:''};
 /* Works 구성(works_page_2026-09.sql). 열·표가 아직 없으면 관련 칸을 숨기고 안내만 한다. */
 let WORKS_HAS_ORDER=false;   // works.display_order·series_order 열이 있는지

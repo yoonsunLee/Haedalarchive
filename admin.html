@@ -6283,12 +6283,14 @@ function stSpark(vals){
 }
 function stChart(days, series){
   const W=800,H=230,L=40,R=10,T=12,B=26, mx=Math.max(1,...series.flatMap(s=>s.v));
-  const step=Math.pow(10,Math.floor(Math.log10(mx))), nice=Math.ceil(mx/step)*step, ticks=[0,nice/2,nice];
+  // 눈금: 가장 큰 값에 맞춰 1·2·5 단위로 4칸 안팎, 맨 위에 조금 여유를 둔다(가장 높은 점이 맨 윗줄에 붙어 '고정'처럼 보이지 않게, 2026-12-07)
+  const raw=mx*1.1/4, mag=Math.pow(10,Math.floor(Math.log10(raw))), step=Math.max(1,[1,2,5,10].map(k=>k*mag).find(s=>s>=raw));
+  const nice=Math.ceil(mx*1.1/step)*step, ticks=[]; for(let t=0;t<=nice+1e-9;t+=step) ticks.push(Math.round(t*100)/100);
   const x=i=>L+(days.length>1?i/(days.length-1)*(W-L-R):0), y=v=>T+(1-v/nice)*(H-T-B);
   let g='';
   ticks.forEach(t=>{ g+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(t)+'" y2="'+y(t)+'" stroke="#e5e1d8"/><text x="'+(L-6)+'" y="'+(y(t)+4)+'" text-anchor="end" font-size="11" fill="#6b7280">'+stN(t)+'</text>'; });
   const every=Math.max(1,Math.ceil(days.length/8));
-  days.forEach((d,i)=>{ const last=i===days.length-1; if((i%every===0&&(last||days.length-1-i>=every*0.6))||last) g+='<text x="'+x(i)+'" y="'+(H-8)+'" text-anchor="middle" font-size="11" fill="#6b7280">'+d.slice(5).replace('-','.')+'</text>'; });
+  days.forEach((d,i)=>{ const last=i===days.length-1; if((i%every===0&&(last||days.length-1-i>=every*0.6))||last) g+='<text x="'+x(i)+'" y="'+(H-8)+'" text-anchor="'+(last&&days.length>1?'end':'middle')+'" font-size="11" fill="#6b7280">'+d.slice(5).replace('-','.')+'</text>'; });
   series.forEach(s=>{
     g+='<polyline fill="none" stroke="'+s.c+'" stroke-width="2" points="'+s.v.map((v,i)=>x(i).toFixed(1)+','+y(v).toFixed(1)).join(' ')+'"/>';
     if(days.length<=40) s.v.forEach((v,i)=>{ g+='<circle cx="'+x(i).toFixed(1)+'" cy="'+y(v).toFixed(1)+'" r="2.4" fill="'+s.c+'"><title>'+days[i]+' '+s.name+' '+stN(v)+'</title></circle>'; });
